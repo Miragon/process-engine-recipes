@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="150" viewBox="0 0 660 150" role="img" aria-labelledby="t" font-family="Geist, Inter, system-ui, sans-serif" font-size="14">
+  <title id="t">The process test drives a real engine with the real model and real delegates; only the use cases are mocked</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#335DE5"/></marker>
+    <marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1D1D1D"/></marker>
+  </defs>
+  <rect width="660" height="150" rx="8" fill="#FFFFFF"/>
+  <rect x="16" y="40" width="120" height="50" rx="6" fill="#FFFFFF" stroke="#1D1D1D" stroke-width="1.5"/>
+  <text x="76.0" y="70.04" text-anchor="middle" fill="#1D1D1D" font-size="14">Process test</text>
+  <line x1="138" y1="65" x2="170" y2="65" stroke="#335DE5" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="172" y="22" width="300" height="86" rx="8" fill="#EEF1FD"/>
+  <text x="184" y="40" text-anchor="start" fill="#335DE5" font-size="12" font-weight="600">Runs for real</text>
+  <rect x="186" y="48" width="120" height="44" rx="6" fill="#335DE5"/>
+  <text x="246.0" y="75.04" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="600">Engine + model</text>
+  <line x1="308" y1="70" x2="336" y2="70" stroke="#335DE5" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="338" y="48" width="120" height="44" rx="6" fill="#FFFFFF" stroke="#1D1D1D" stroke-width="1.5"/>
+  <text x="398.0" y="75.04" text-anchor="middle" fill="#1D1D1D" font-size="14">Delegates</text>
+  <line x1="474" y1="65" x2="506" y2="65" stroke="#335DE5" stroke-width="2" marker-end="url(#a)"/>
+  <rect x="508" y="40" width="136" height="50" rx="6" fill="#FFFFFF" stroke="#1D1D1D" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="576.0" y="70.04" text-anchor="middle" fill="#1D1D1D" font-size="14">Use cases</text>
+  <text x="576" y="108" text-anchor="middle" fill="#5F5F5F" font-size="12">mocked</text>
+  <rect x="186" y="116" width="272" height="5" rx="2.5" fill="#00E676"/>
+  <text x="322" y="138" text-anchor="middle" fill="#1D1D1D" font-size="12">what a passing test proves</text>
+</svg>

@@ -3,6 +3,8 @@
 Each recipe solves one concrete process-engine problem in working code. This page helps you find yours, and the
 background pages explain why the problem exists, how the recipe approaches it and which alternatives there are.
 
+![Six recipes in four problem areas: testing, integration, human tasks and operations](images/recipes-by-problem.svg)
+
 New to process engines? The foundations (what an engine does, embedded and remote, delegates and workers, a
 glossary) live with the
 [process-engine-blueprints](https://github.com/Miragon/process-engine-blueprints/blob/main/docs/README.md).
