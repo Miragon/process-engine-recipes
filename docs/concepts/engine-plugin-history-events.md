@@ -31,19 +31,26 @@ transaction and commits when it reaches a wait state; if something fails on the 
 
 That timing leaves three options, and none of them is free:
 
-In each picture, green is the commit and blue is the moment the event leaves the service.
-
 **Publish inside the transaction**
 
-![Publish inside the transaction: the step runs, publishes, then commits or rolls back](../images/publish-inside.svg)
+```mermaid
+flowchart LR
+    step["Process step runs"] --> publish["Publish"] --> commit["Commit or rollback"]
+```
 
 **Publish after the commit**
 
-![Publish after the commit: the step runs, commits, then publishes](../images/publish-after-commit.svg)
+```mermaid
+flowchart LR
+    step["Process step runs"] --> commit["Commit"] --> publish["Publish"]
+```
 
-**Through an outbox table**
+**Outbox table**
 
-![Outbox: the step writes an outbox row, commits, and a relay publishes the row](../images/publish-outbox.svg)
+```mermaid
+flowchart LR
+    step["Process step runs<br/>and writes an outbox row"] --> commit["Commit"] --> relay["A relay publishes<br/>the row"]
+```
 
 | Publish … | Guarantee | The risk |
 |---|---|---|

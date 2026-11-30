@@ -35,7 +35,14 @@ The terms delegate, job and wait state are explained in the blueprints'
 
 ## What the recipe chooses
 
-![The process test drives a real engine with the real model and real delegates; only the use cases are mocked](../images/test-setup.svg)
+```mermaid
+flowchart LR
+    test["Process test<br/>runs jobs, sends messages"]
+    engine["Embedded engine<br/>real model"]
+    delegate["Real delegates<br/>and process adapter"]
+    usecase["Use cases<br/>mocked"]
+    test --> engine --> delegate --> usecase
+```
 
 - **Real:** the BPMN model, the engine, every delegate and the adapter that starts the process and completes
   user tasks.
