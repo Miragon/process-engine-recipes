@@ -31,15 +31,25 @@ transaction and commits when it reaches a wait state; if something fails on the 
 
 That timing leaves three options, and none of them is free:
 
+**Publish inside the transaction**
+
 ```mermaid
-flowchart TB
-    step["Process step runs<br/>in the engine transaction"]
-    step --> a["Publish at once<br/>inside the transaction"]
-    step --> b["Publish after commit"]
-    step --> c["Write to an outbox table<br/>in the same transaction"]
-    a --> a2["A rollback leaves events<br/>for things that never happened"]
-    b --> b2["A failed send after commit<br/>loses the event"]
-    c --> c2["Nothing is lost, events can<br/>arrive twice, more to build"]
+flowchart LR
+    step["Process step runs"] --> publish["Publish"] --> commit["Commit or rollback"]
+```
+
+**Publish after the commit**
+
+```mermaid
+flowchart LR
+    step["Process step runs"] --> commit["Commit"] --> publish["Publish"]
+```
+
+**Outbox table**
+
+```mermaid
+flowchart LR
+    step["Process step runs<br/>and writes an outbox row"] --> commit["Commit"] --> relay["A relay publishes<br/>the row"]
 ```
 
 | Publish … | Guarantee | The risk |
