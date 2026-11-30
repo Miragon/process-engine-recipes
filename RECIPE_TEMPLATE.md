@@ -18,6 +18,8 @@ Every `recipes/<name>/README.md` uses these headings in this order. Sections mar
 
 **Serves:** <who this is for, in one line>
 
+**Background:** [why the problem exists, alternatives and trade-offs](../../../docs/concepts/<problem>.md)
+
 ![<what the screenshot shows>](images/<file>.png)
 
 ## Ingredients
@@ -53,5 +55,7 @@ Every `recipes/<name>/README.md` uses these headings in this order. Sections mar
 
 *Optional. Approaches this recipe did not take, and when they are the better choice.*
 ```
+
+The `Background` line is optional: it links to the recipe's code-free background page in [`docs/concepts/`](docs/concepts/) and is left out until that page exists. Keep the README about the solution; why the problem exists, how engines differ and which alternatives there are belongs on the background page.
 
 The H1 equals `name` in `recipe.yaml`, and the intro expands its `problem`. The engine and Java rows of Ingredients match `engine` and `java`.
