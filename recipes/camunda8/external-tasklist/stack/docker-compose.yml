@@ -1,7 +1,7 @@
 name: camunda8-external-tasklist
 
 x-service: &service
-  image: eclipse-temurin:25.0.5_8-jre
+  image: eclipse-temurin:25.0.5.1_2-jre
   command: ["java", "-Xmx384m", "-jar", "/app.jar"]
   restart: on-failure
   depends_on:
@@ -15,7 +15,7 @@ x-camunda-client: &camunda-client
 services:
 
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.6
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
     ports: ["9200:9200"]
     environment:
       discovery.type: single-node
@@ -30,7 +30,7 @@ services:
       start_period: 30s
 
   camunda:
-    image: camunda/camunda:8.10.9
+    image: camunda/camunda:8.10.11
     ports: ["8080:8080", "26500:26500", "9600:9600"]
     environment:
       JAVA_TOOL_OPTIONS: -Xms512m -Xmx1g
@@ -137,7 +137,7 @@ services:
 
   # The central tasklist: the app built into tasklist/dist, with /api/ proxied to the task manager.
   tasklist:
-    image: nginx:1.31.8-alpine
+    image: nginx:1.31.9-alpine
     ports: ["3000:80"]
     restart: on-failure
     volumes:
