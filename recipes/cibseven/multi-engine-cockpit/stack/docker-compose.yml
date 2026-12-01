@@ -1,7 +1,7 @@
 name: miravelo-cockpit
 
 x-service: &service
-  image: eclipse-temurin:25.0.5_8-jre
+  image: eclipse-temurin:25.0.5.1_2-jre
   command: ["java", "-jar", "/app.jar"]
   healthcheck:
     test:
