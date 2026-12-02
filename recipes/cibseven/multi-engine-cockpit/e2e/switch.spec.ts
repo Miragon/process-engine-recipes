@@ -10,12 +10,14 @@ const screenshotPath = '../images/engine-switch.png';
 
 async function selectEngine(page: Page, engineName: string) {
   await openEngineMenu(page);
-  await page.getByRole('menuitem', { name: engineName }).click();
+  await page.getByRole('menuitemradio', { name: engineName }).click();
+  // Switching to an engine without a session signs out to the logged-out page
+  await page.getByRole('button', { name: 'Log in again' }).click();
 }
 
 async function openEngineMenu(page: Page) {
-  await page.getByRole('button', { name: 'Engine selection' }).click();
-  await expect(page.getByRole('menuitem').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Engine', exact: true }).click();
+  await expect(page.getByRole('menuitemradio').first()).toBeVisible();
 }
 
 async function login(page: Page) {
@@ -40,7 +42,7 @@ test('the cockpit offers the engine of every service', async ({ page }) => {
   await openProcessList(page);
 
   await openEngineMenu(page);
-  await expect(page.getByRole('menuitem')).toHaveText(engines.map((engine) => engine.name));
+  await expect(page.getByRole('menuitemradio')).toHaveText(engines.map((engine) => engine.name));
 
   if (process.env.UPDATE_SCREENSHOT) {
     await page.screenshot({ path: screenshotPath });

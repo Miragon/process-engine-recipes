@@ -18,7 +18,7 @@ Most engine material shows how to use an engine. The harder questions come later
 | Problem | Recipe | Engine | Language |
 | --- | --- | --- | --- |
 | Single sign-on for the web applications | [`camunda7-cockpit-sso`](recipes/camunda7/cockpit-sso/README.md) | Camunda 7.24 | Java |
-| One cockpit for the engines of several services | [`cibseven-multi-engine-cockpit`](recipes/cibseven/multi-engine-cockpit/README.md) | CIB seven 2.2 | Java |
+| One cockpit for the engines of several services | [`cibseven-multi-engine-cockpit`](recipes/cibseven/multi-engine-cockpit/README.md) | CIB seven 3.0 | Java |
 | Every user task form type side by side | [`cibseven-user-task-forms`](recipes/cibseven/user-task-forms/README.md) | CIB seven 3.0 | Java |
 | Process tests with real delegates, natively and behavior-driven | [`cibseven-embedded-process-tests`](recipes/cibseven/embedded-process-tests/README.md) | CIB seven 3.0 | Java |
 | Engine plugin that streams process events to an event bus | [`cibseven-engine-plugin-history-events`](recipes/cibseven/engine-plugin-history-events/README.md) | CIB seven 3.0 | Java |
