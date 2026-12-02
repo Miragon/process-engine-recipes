@@ -10,10 +10,10 @@ The Modeler offers four form types for a user task: `<none>`, Camunda Forms, Emb
 
 | Component | Version |
 | --- | --- |
-| CIB seven | 2.2.0 |
-| Spring Boot | 4.1.2 |
+| CIB seven | 3.0.0 |
+| Spring Boot | 4.1.3 |
 | Java | 21 |
-| Gradle | 9.8.2 |
+| Gradle | 9.9.2 |
 | Node.js | 22.12 or newer (`.nvmrc`: 24) |
 | React | 19.3.1 |
 | Vite | 8.3.5 |
