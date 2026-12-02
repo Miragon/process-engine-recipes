@@ -10,10 +10,10 @@ Every service with an embedded CIB seven engine ships its own cockpit, so suppor
 
 | Component | Version |
 | --- | --- |
-| CIB seven | 2.2.0 |
-| Spring Boot | 4.1.2 |
+| CIB seven | 3.0.0 |
+| Spring Boot | 4.1.3 |
 | Java | 25 |
-| Gradle | 9.8.2 |
+| Gradle | 9.9.2 |
 | Playwright | 1.64.1 |
 
 You need a JDK 25 and Podman or Docker with Compose. All library versions are in `gradle/libs.versions.toml`. Tested with Podman and Docker Compose.
@@ -29,7 +29,7 @@ Browser ──► webclient :8080/webapp
 
 The three services come from the MiraVelo domain and contain no business logic: each one is a Spring Boot 4 application with `cibseven-bpm-spring-boot-starter-rest-4` (CIB seven ships its Spring Boot 4 starters with a `-4` suffix), an in-memory H2 database and a single process (start → user task → end). The open user task keeps instances visible in the cockpit.
 
-The web client runs in its own container (`cibseven/cibseven:run4-2.2.0`, the Spring Boot 4 distribution of CIB seven Run, started with `--webapps` only). It calls the engines **server-side**, so the services do not need CORS and only the web client has to be reachable from the browser. The services publish no ports at all.
+The web client runs in its own container (`cibseven/cibseven:run-3.0.0`, CIB seven Run on Spring Boot 4, started with `--webapps` only). It calls the engines **server-side**, so the services do not need CORS and only the web client has to be reachable from the browser. The services publish no ports at all.
 
 ## Cook it
 
