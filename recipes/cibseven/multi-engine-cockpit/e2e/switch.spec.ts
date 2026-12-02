@@ -11,6 +11,8 @@ const screenshotPath = '../images/engine-switch.png';
 async function selectEngine(page: Page, engineName: string) {
   await openEngineMenu(page);
   await page.getByRole('menuitemradio', { name: engineName }).click();
+  // Switching to an engine without a session signs out to the logged-out page
+  await page.getByRole('button', { name: 'Log in again' }).click();
 }
 
 async function openEngineMenu(page: Page) {
