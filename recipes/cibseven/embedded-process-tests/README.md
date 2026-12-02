@@ -10,8 +10,8 @@ A process test that completes service tasks by hand proves the model, but not th
 
 | Component | Version |
 | --- | --- |
-| CIB seven | 2.2.0 |
-| Spring Boot | 4.1.2 |
+| CIB seven | 3.0.0 |
+| Spring Boot | 4.1.3 |
 | Java | 21 |
 | [JGiven](https://jgiven.org) | 2.0.3 |
 | [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.0.1 |
