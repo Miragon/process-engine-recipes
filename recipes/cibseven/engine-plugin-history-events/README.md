@@ -10,9 +10,9 @@ Other systems want to know when a process starts, a task completes or a process 
 
 | Component | Version |
 | --- | --- |
-| CIB seven | 2.2.0 |
-| Spring Boot | 4.1.2 |
-| Spring Cloud Stream | 5.0.4 (Spring Cloud 2025.1.4) |
+| CIB seven | 3.0.0 |
+| Spring Boot | 4.1.3 |
+| Spring Cloud Stream | 5.0.5 (Spring Cloud 2025.1.5) |
 | Java | 21 |
 | [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.0.1 |
 | Apache Kafka | 4.1.1, local runs only |
@@ -144,8 +144,7 @@ Outside Spring Boot, on a shared engine or CIB seven Run, register the plugin in
 - **The plugin uses internal API.** `ProcessEngineConfigurationImpl`, `HistoryEvent` and `Context` live in `impl` packages. Retest the handler on every engine upgrade.
 - **The history level must produce the events.** Spring Boot defaults to `full`. With `none`, the engine creates no history events and the handler receives nothing.
 - **Kafka keeps order per partition only.** Without a message key, process events of one instance can land on different partitions. Set a `partition-key-expression` such as `payload.processInstanceId` on the binding before you add partitions.
-- **CIB seven 2.2.0 puts two web clients on the classpath.** `cibseven-webapp-webjar` pulls in `cibseven-webclient-web` for Spring Boot 3 next to the Spring Boot 4 one. The application then fails at start with `NoSuchMethodError: PathMatchConfigurer.setUseSuffixPatternMatch`. `pom.xml` excludes `org.cibseven.webapp:cibseven-webclient-web`.
-- **Spring Cloud 2025.1 targets Spring Boot 4.0.** It builds and runs here on Boot 4.1.2. Move to Spring Cloud 2026.0 once it is released.
+- **Spring Cloud 2025.1 targets Spring Boot 4.0.** It builds and runs here on Boot 4.1.3. Spring Cloud 2026.0 needs Spring Boot 4.2, which CIB seven 3.0.0 does not support yet.
 - **Demo only.** The JWT secret of the web client is committed, the user is `admin` / `admin`, H2 lives in memory and Kafka runs without authentication.
 
 ## Variations
