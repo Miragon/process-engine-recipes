@@ -47,7 +47,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda7-cockpit-sso'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -71,7 +70,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda7-cockpit-sso'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -92,7 +90,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda8-external-tasklist'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -117,7 +114,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda8-external-tasklist'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -142,7 +138,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda8-external-tasklist'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -167,7 +162,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda8-external-tasklist'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -188,7 +182,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda8-external-tasklist'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -219,7 +212,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-multi-engine-cockpit'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -240,7 +232,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-multi-engine-cockpit'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -265,7 +256,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-multi-engine-cockpit'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -286,7 +276,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-user-task-forms'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -307,7 +296,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-user-task-forms'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -328,7 +316,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-user-task-forms'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -349,7 +336,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-embedded-process-tests'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -370,7 +356,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-engine-plugin-history-events'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -391,7 +376,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-engine-plugin-history-events'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -412,7 +396,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-engine-sharding'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -433,7 +416,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:cibseven-engine-sharding'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
