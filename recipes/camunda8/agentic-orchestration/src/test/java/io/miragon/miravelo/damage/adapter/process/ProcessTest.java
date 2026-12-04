@@ -1,0 +1,21 @@
+package io.miragon.miravelo.damage.adapter.process;
+
+import io.camunda.process.test.api.CamundaSpringProcessTest;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ContextConfiguration;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+/**
+ * Starts the application against a Camunda engine in a container, with both routes pointed at {@link FakeLlm}.
+ */
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@SpringBootTest(properties = {"llm.api-key=test-key", "llm.model=test-model"})
+@CamundaSpringProcessTest
+@ContextConfiguration(initializers = FakeLlm.class)
+@interface ProcessTest {
+}
