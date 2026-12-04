@@ -1,6 +1,5 @@
 package io.miragon.miravelo.damage.adapter.outbound.llm;
 
-import io.miragon.miravelo.damage.domain.NextStepDecision;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
@@ -18,5 +17,5 @@ interface NextStepAssistant {
             Coverage of the leasing contract: {{coverage}}
             Damage report: <report>{{damageReport}}</report>
             """)
-    NextStepDecision chooseNextStep(@V("coverage") String coverage, @V("damageReport") String damageReport);
+    ModelDecision chooseNextStep(@V("coverage") String coverage, @V("damageReport") String damageReport);
 }

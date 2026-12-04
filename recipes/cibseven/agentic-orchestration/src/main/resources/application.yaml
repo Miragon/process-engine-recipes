@@ -2,10 +2,18 @@ spring:
   datasource:
     url: jdbc:h2:mem:damage-report;DB_CLOSE_DELAY=-1
 
+# Without a profile, the own delegate asks FakeNextStepAdvisor. With the profile openai or anthropic it asks that API.
+# The AI Agent connector always calls the OpenAI-compatible API in llm.openai.
 llm:
-  base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
-  api-key: ${OPENAI_API_KEY:}
-  model: ${LLM_MODEL:gpt-6-luna}
+  openai:
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    # Ollama ignores the key.
+    api-key: ${OPENAI_API_KEY:no-key}
+    model: ${OPENAI_MODEL:gpt-6-luna}
+  anthropic:
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com/v1/}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
 
 camunda:
   bpm:
