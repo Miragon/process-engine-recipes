@@ -51,11 +51,12 @@ test('an order runs through both applications in one tasklist', async () => {
     await carol.get(`/api/tasks/${delivery.userTaskKey}/form`),
   );
   expect(deliveryForm).toMatchObject({ type: 'json-forms', draftable: true });
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const someReady = deliveryForm.data.items.map((item, index) => ({ ...item, ready: index === 0 }));
   expect((await carol.post(`/api/tasks/${delivery.userTaskKey}/draft`, { data: { data: { items: someReady } } })).status()).toBe(204);
-  expect((await complete(carol, delivery.userTaskKey, { items: someReady, shippingDate: '2026-12-01' })).status()).toBe(422);
+  expect((await complete(carol, delivery.userTaskKey, { items: someReady, shippingDate: tomorrow })).status()).toBe(422);
   const allReady = deliveryForm.data.items.map((item) => ({ ...item, ready: true }));
-  expect((await complete(carol, delivery.userTaskKey, { items: allReady, shippingDate: '2026-12-01' })).status()).toBe(204);
+  expect((await complete(carol, delivery.userTaskKey, { items: allReady, shippingDate: tomorrow })).status()).toBe(204);
 
   const orders = await request.newContext({ baseURL: ORDERS });
   await expect
