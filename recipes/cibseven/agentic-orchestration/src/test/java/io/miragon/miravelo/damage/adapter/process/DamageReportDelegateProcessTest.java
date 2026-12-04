@@ -16,7 +16,7 @@ import static org.cibseven.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assert
 import static org.cibseven.bpm.engine.test.assertions.bpmn.BpmnAwareTests.init;
 
 /**
- * Runs the delegate route with {@code FakeNextStepAdvisor}, the advisor of the default profile: the process is tested
+ * Runs the delegate route with {@code FakeDamageTriage}, the triage of the default profile: the process is tested
  * without a model. The LLM adapters have tests of their own.
  */
 @ProcessTest
@@ -45,10 +45,10 @@ class DamageReportDelegateProcessTest {
         ProcessJobs.runUntilIdle(managementService, damageReport);
 
         assertThat(damageReport).isEnded()
-                .hasPassedInOrder("serviceTask_lookUpContract", "serviceTask_chooseNextStep", "serviceTask_bookRepair",
+                .hasPassedInOrder("serviceTask_lookUpContract", "serviceTask_triageDamage", "serviceTask_bookRepair",
                         "endEvent_damageReportHandled")
                 .hasNotPassed("serviceTask_orderReplacementBike", "userTask_assessDamage");
-        assertThat(variable(damageReport, "nextStep")).isEqualTo("BOOK_REPAIR");
+        assertThat(variable(damageReport, "remedy")).isEqualTo("REPAIR");
         assertThat(variable(damageReport, "repairOrderId")).isEqualTo("REPAIR-C-4711");
     }
 
@@ -70,7 +70,7 @@ class DamageReportDelegateProcessTest {
 
         assertThat(damageReport).isWaitingAt("userTask_assessDamage")
                 .hasNotPassed("serviceTask_bookRepair", "serviceTask_orderReplacementBike");
-        assertThat(variable(damageReport, "nextStep")).isEqualTo("ASK_SERVICE_TEAM");
+        assertThat(variable(damageReport, "remedy")).isEqualTo("SERVICE_TEAM");
     }
 
     private ProcessInstance startDamageReport(String report) {

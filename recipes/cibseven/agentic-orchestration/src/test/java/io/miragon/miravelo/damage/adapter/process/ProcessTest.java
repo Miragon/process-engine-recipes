@@ -10,7 +10,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Starts the application with the job executor off, the AI Agent connector pointed at {@link FakeLlm} and the own delegate on the fake advisor.
+ * Starts the application with the job executor off, the AI Agent connector pointed at {@link FakeLlm} and the own delegate on the fake triage.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)

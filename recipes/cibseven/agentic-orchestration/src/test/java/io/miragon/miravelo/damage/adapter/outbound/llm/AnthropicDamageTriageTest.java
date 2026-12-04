@@ -1,8 +1,8 @@
 package io.miragon.miravelo.damage.adapter.outbound.llm;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
-import io.miragon.miravelo.damage.application.port.outbound.NextStepAdvisor;
-import io.miragon.miravelo.damage.domain.NextStep;
+import io.miragon.miravelo.damage.application.port.outbound.DamageTriage;
+import io.miragon.miravelo.damage.domain.Remedy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -15,25 +15,25 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
-class AnthropicNextStepAdvisorTest {
+class AnthropicDamageTriageTest {
 
     @RegisterExtension
     static WireMockExtension anthropic = WireMockExtension.newInstance().options(wireMockConfig().dynamicPort()).build();
 
-    private final NextStepAdvisor underTest = new LlmAdvisorConfiguration()
-            .anthropicNextStepAdvisor(new AnthropicProperties(anthropic.baseUrl() + "/v1/", "test-model", "test-key"));
+    private final DamageTriage underTest = new LlmDamageTriageConfiguration()
+            .anthropicDamageTriage(new AnthropicProperties(anthropic.baseUrl() + "/v1/", "test-model", "test-key"));
 
     @Test
-    void asksClaudeForTheNextStepWithAJsonSchemaAndReadsTheDecision() {
+    void asksClaudeForTheRemedyWithAJsonSchemaAndReadsTheDecision() {
         anthropic.stubFor(post(urlPathEqualTo("/v1/messages")).willReturn(okJson("""
                 {"id": "msg_1", "type": "message", "role": "assistant", "model": "test-model",
                  "content": [{"type": "text",
-                   "text": "{\\"nextStep\\": \\"ORDER_REPLACEMENT_BIKE\\", \\"reason\\": \\"A cracked frame cannot be repaired.\\"}"}],
+                   "text": "{\\"remedy\\": \\"REPLACEMENT_BIKE\\", \\"reason\\": \\"A cracked frame cannot be repaired.\\"}"}],
                  "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}}""")));
 
-        var decision = underTest.chooseNextStep("Repairs are covered.", "The frame is cracked.");
+        var decision = underTest.triage("Repairs are covered.", "The frame is cracked.");
 
-        assertThat(decision.nextStep()).isEqualTo(NextStep.ORDER_REPLACEMENT_BIKE);
+        assertThat(decision.remedy()).isEqualTo(Remedy.REPLACEMENT_BIKE);
         assertThat(decision.reason()).isEqualTo("A cracked frame cannot be repaired.");
         anthropic.verify(postRequestedFor(urlPathEqualTo("/v1/messages"))
                 .withHeader("x-api-key", equalTo("test-key"))

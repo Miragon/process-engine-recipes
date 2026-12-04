@@ -12,16 +12,16 @@
     </bpmn:startEvent>
     <bpmn:serviceTask id="serviceTask_lookUpContract" name="Look up contract" camunda:delegateExpression="${lookUpContractDelegate}">
       <bpmn:incoming>flow_damageReportedToLookUpContract</bpmn:incoming>
-      <bpmn:outgoing>flow_lookUpContractToChooseNextStep</bpmn:outgoing>
+      <bpmn:outgoing>flow_lookUpContractToTriageDamage</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="serviceTask_chooseNextStep" name="Choose next step" camunda:delegateExpression="${chooseNextStepDelegate}" camunda:asyncBefore="true">
-      <bpmn:documentation>The delegate asks the LLM for the next step and writes it to nextStep.</bpmn:documentation>
-      <bpmn:incoming>flow_lookUpContractToChooseNextStep</bpmn:incoming>
-      <bpmn:outgoing>flow_chooseNextStepToNextStep</bpmn:outgoing>
+    <bpmn:serviceTask id="serviceTask_triageDamage" name="Triage damage" camunda:delegateExpression="${triageDamageDelegate}" camunda:asyncBefore="true">
+      <bpmn:documentation>The delegate asks the triage for the remedy and writes it to remedy.</bpmn:documentation>
+      <bpmn:incoming>flow_lookUpContractToTriageDamage</bpmn:incoming>
+      <bpmn:outgoing>flow_triageDamageToRemedy</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="flow_chooseNextStepToNextStep" sourceRef="serviceTask_chooseNextStep" targetRef="gateway_nextStep" />
-    <bpmn:exclusiveGateway id="gateway_nextStep" name="Next step?" default="flow_assessDamage">
-      <bpmn:incoming>flow_chooseNextStepToNextStep</bpmn:incoming>
+    <bpmn:sequenceFlow id="flow_triageDamageToRemedy" sourceRef="serviceTask_triageDamage" targetRef="gateway_remedy" />
+    <bpmn:exclusiveGateway id="gateway_remedy" name="Remedy?" default="flow_assessDamage">
+      <bpmn:incoming>flow_triageDamageToRemedy</bpmn:incoming>
       <bpmn:outgoing>flow_bookRepair</bpmn:outgoing>
       <bpmn:outgoing>flow_orderReplacementBike</bpmn:outgoing>
       <bpmn:outgoing>flow_assessDamage</bpmn:outgoing>
@@ -33,19 +33,19 @@
         </camunda:inputOutput>
       </bpmn:extensionElements>
       <bpmn:incoming>flow_bookRepair</bpmn:incoming>
-      <bpmn:outgoing>flow_bookRepairToNextStepJoin</bpmn:outgoing>
+      <bpmn:outgoing>flow_bookRepairToRemedyJoin</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="flow_bookRepairToNextStepJoin" sourceRef="serviceTask_bookRepair" targetRef="gateway_nextStepJoin" />
-    <bpmn:sequenceFlow id="flow_bookRepair" name="book repair" sourceRef="gateway_nextStep" targetRef="serviceTask_bookRepair">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${nextStep == 'BOOK_REPAIR'}</bpmn:conditionExpression>
+    <bpmn:sequenceFlow id="flow_bookRepairToRemedyJoin" sourceRef="serviceTask_bookRepair" targetRef="gateway_remedyJoin" />
+    <bpmn:sequenceFlow id="flow_bookRepair" name="repair" sourceRef="gateway_remedy" targetRef="serviceTask_bookRepair">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${remedy == 'REPAIR'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:serviceTask id="serviceTask_orderReplacementBike" name="Order replacement bike" camunda:delegateExpression="${orderReplacementBikeDelegate}" camunda:asyncBefore="true">
       <bpmn:incoming>flow_orderReplacementBike</bpmn:incoming>
-      <bpmn:outgoing>flow_orderReplacementBikeToNextStepJoin</bpmn:outgoing>
+      <bpmn:outgoing>flow_orderReplacementBikeToRemedyJoin</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="flow_orderReplacementBikeToNextStepJoin" sourceRef="serviceTask_orderReplacementBike" targetRef="gateway_nextStepJoin" />
-    <bpmn:sequenceFlow id="flow_orderReplacementBike" name="order replacement bike" sourceRef="gateway_nextStep" targetRef="serviceTask_orderReplacementBike">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${nextStep == 'ORDER_REPLACEMENT_BIKE'}</bpmn:conditionExpression>
+    <bpmn:sequenceFlow id="flow_orderReplacementBikeToRemedyJoin" sourceRef="serviceTask_orderReplacementBike" targetRef="gateway_remedyJoin" />
+    <bpmn:sequenceFlow id="flow_orderReplacementBike" name="replacement bike" sourceRef="gateway_remedy" targetRef="serviceTask_orderReplacementBike">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${remedy == 'REPLACEMENT_BIKE'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:userTask id="userTask_assessDamage" name="Assess damage">
       <bpmn:documentation>The service team decides how to handle the damage.</bpmn:documentation>
@@ -55,22 +55,22 @@
         </camunda:formData>
       </bpmn:extensionElements>
       <bpmn:incoming>flow_assessDamage</bpmn:incoming>
-      <bpmn:outgoing>flow_assessDamageToNextStepJoin</bpmn:outgoing>
+      <bpmn:outgoing>flow_assessDamageToRemedyJoin</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:sequenceFlow id="flow_assessDamageToNextStepJoin" sourceRef="userTask_assessDamage" targetRef="gateway_nextStepJoin" />
-    <bpmn:sequenceFlow id="flow_assessDamage" name="anything else" sourceRef="gateway_nextStep" targetRef="userTask_assessDamage" />
-    <bpmn:sequenceFlow id="flow_lookUpContractToChooseNextStep" sourceRef="serviceTask_lookUpContract" targetRef="serviceTask_chooseNextStep" />
+    <bpmn:sequenceFlow id="flow_assessDamageToRemedyJoin" sourceRef="userTask_assessDamage" targetRef="gateway_remedyJoin" />
+    <bpmn:sequenceFlow id="flow_assessDamage" name="anything else" sourceRef="gateway_remedy" targetRef="userTask_assessDamage" />
+    <bpmn:sequenceFlow id="flow_lookUpContractToTriageDamage" sourceRef="serviceTask_lookUpContract" targetRef="serviceTask_triageDamage" />
     <bpmn:sequenceFlow id="flow_damageReportedToLookUpContract" sourceRef="startEvent_damageReported" targetRef="serviceTask_lookUpContract" />
-    <bpmn:exclusiveGateway id="gateway_nextStepJoin">
-      <bpmn:incoming>flow_bookRepairToNextStepJoin</bpmn:incoming>
-      <bpmn:incoming>flow_orderReplacementBikeToNextStepJoin</bpmn:incoming>
-      <bpmn:incoming>flow_assessDamageToNextStepJoin</bpmn:incoming>
-      <bpmn:outgoing>flow_nextStepJoinToDamageReportHandled</bpmn:outgoing>
+    <bpmn:exclusiveGateway id="gateway_remedyJoin">
+      <bpmn:incoming>flow_bookRepairToRemedyJoin</bpmn:incoming>
+      <bpmn:incoming>flow_orderReplacementBikeToRemedyJoin</bpmn:incoming>
+      <bpmn:incoming>flow_assessDamageToRemedyJoin</bpmn:incoming>
+      <bpmn:outgoing>flow_remedyJoinToDamageReportHandled</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:endEvent id="endEvent_damageReportHandled" name="Damage report handled">
-      <bpmn:incoming>flow_nextStepJoinToDamageReportHandled</bpmn:incoming>
+      <bpmn:incoming>flow_remedyJoinToDamageReportHandled</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:sequenceFlow id="flow_nextStepJoinToDamageReportHandled" sourceRef="gateway_nextStepJoin" targetRef="endEvent_damageReportHandled" />
+    <bpmn:sequenceFlow id="flow_remedyJoinToDamageReportHandled" sourceRef="gateway_remedyJoin" targetRef="endEvent_damageReportHandled" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_damageReportDelegate">
     <bpmndi:BPMNPlane id="BPMNPlane_damageReportDelegate" bpmnElement="damageReportDelegate">
@@ -83,13 +83,13 @@
       <bpmndi:BPMNShape id="BPMNShape_serviceTask_lookUpContract" bpmnElement="serviceTask_lookUpContract">
         <dc:Bounds x="176" y="80" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_serviceTask_chooseNextStep" bpmnElement="serviceTask_chooseNextStep">
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_triageDamage" bpmnElement="serviceTask_triageDamage">
         <dc:Bounds x="336" y="80" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_gateway_nextStep" bpmnElement="gateway_nextStep" isMarkerVisible="true">
+      <bpmndi:BPMNShape id="BPMNShape_gateway_remedy" bpmnElement="gateway_remedy" isMarkerVisible="true">
         <dc:Bounds x="496" y="95" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="480" y="75" width="82" height="14" />
+          <dc:Bounds x="491" y="75" width="61" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_serviceTask_bookRepair" bpmnElement="serviceTask_bookRepair">
@@ -101,7 +101,7 @@
       <bpmndi:BPMNShape id="BPMNShape_userTask_assessDamage" bpmnElement="userTask_assessDamage">
         <dc:Bounds x="663" y="360" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_gateway_nextStepJoin" bpmnElement="gateway_nextStepJoin" isMarkerVisible="true">
+      <bpmndi:BPMNShape id="BPMNShape_gateway_remedyJoin" bpmnElement="gateway_remedyJoin" isMarkerVisible="true">
         <dc:Bounds x="823" y="95" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_endEvent_damageReportHandled" bpmnElement="endEvent_damageReportHandled">
@@ -110,11 +110,11 @@
           <dc:Bounds x="921" y="144" width="61" height="42" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="BPMNEdge_flow_chooseNextStepToNextStep" bpmnElement="flow_chooseNextStepToNextStep">
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_triageDamageToRemedy" bpmnElement="flow_triageDamageToRemedy">
         <di:waypoint x="436" y="120" />
         <di:waypoint x="496" y="120" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="BPMNEdge_flow_bookRepairToNextStepJoin" bpmnElement="flow_bookRepairToNextStepJoin">
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_bookRepairToRemedyJoin" bpmnElement="flow_bookRepairToRemedyJoin">
         <di:waypoint x="763" y="120" />
         <di:waypoint x="823" y="120" />
       </bpmndi:BPMNEdge>
@@ -122,10 +122,10 @@
         <di:waypoint x="546" y="120" />
         <di:waypoint x="663" y="120" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="554" y="102" width="89" height="14" />
+          <dc:Bounds x="554" y="102" width="54" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="BPMNEdge_flow_orderReplacementBikeToNextStepJoin" bpmnElement="flow_orderReplacementBikeToNextStepJoin">
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_orderReplacementBikeToRemedyJoin" bpmnElement="flow_orderReplacementBikeToRemedyJoin">
         <di:waypoint x="763" y="260" />
         <di:waypoint x="848" y="260" />
         <di:waypoint x="848" y="145" />
@@ -135,10 +135,10 @@
         <di:waypoint x="521" y="260" />
         <di:waypoint x="663" y="260" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="529" y="214" width="89" height="42" />
+          <dc:Bounds x="529" y="228" width="89" height="28" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="BPMNEdge_flow_assessDamageToNextStepJoin" bpmnElement="flow_assessDamageToNextStepJoin">
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_assessDamageToRemedyJoin" bpmnElement="flow_assessDamageToRemedyJoin">
         <di:waypoint x="763" y="400" />
         <di:waypoint x="848" y="400" />
         <di:waypoint x="848" y="145" />
@@ -151,7 +151,7 @@
           <dc:Bounds x="529" y="368" width="68" height="28" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="BPMNEdge_flow_lookUpContractToChooseNextStep" bpmnElement="flow_lookUpContractToChooseNextStep">
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_lookUpContractToTriageDamage" bpmnElement="flow_lookUpContractToTriageDamage">
         <di:waypoint x="276" y="120" />
         <di:waypoint x="336" y="120" />
       </bpmndi:BPMNEdge>
@@ -159,7 +159,7 @@
         <di:waypoint x="116" y="120" />
         <di:waypoint x="176" y="120" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="BPMNEdge_flow_nextStepJoinToDamageReportHandled" bpmnElement="flow_nextStepJoinToDamageReportHandled">
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_remedyJoinToDamageReportHandled" bpmnElement="flow_remedyJoinToDamageReportHandled">
         <di:waypoint x="873" y="120" />
         <di:waypoint x="933" y="120" />
       </bpmndi:BPMNEdge>
