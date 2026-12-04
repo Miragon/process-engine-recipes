@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="definitions_damageReportAIAgentConnector" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:process id="damageReportAgent" name="Damage report (AI Agent connector)" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:startEvent id="startEvent_damageReported" name="Damage reported">
+    <bpmn:startEvent id="startEvent_damageReported" name="Damage reported" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="contractId" type="string" label="Leasing contract" />
@@ -35,7 +35,7 @@
       </bpmn:extensionElements>
       <bpmn:incoming>flow_damageReportedToHandleDamageReport</bpmn:incoming>
       <bpmn:outgoing>flow_handleDamageReportToAgentCompleted</bpmn:outgoing>
-      <bpmn:serviceTask id="lookUpContract" name="Look up contract" camunda:delegateExpression="${lookUpContractDelegate}">
+      <bpmn:serviceTask id="serviceTask_lookUpContract" name="Look up contract" camunda:delegateExpression="${lookUpContractDelegate}" camunda:asyncBefore="true">
         <bpmn:documentation>Returns what the leasing contract covers. Call it before you book a repair or order a replacement bike.</bpmn:documentation>
         <bpmn:extensionElements>
           <camunda:properties>
@@ -43,7 +43,7 @@
           </camunda:properties>
         </bpmn:extensionElements>
       </bpmn:serviceTask>
-      <bpmn:serviceTask id="bookRepair" name="Book repair" camunda:delegateExpression="${bookRepairDelegate}" camunda:asyncBefore="true">
+      <bpmn:serviceTask id="serviceTask_bookRepair" name="Book repair" camunda:delegateExpression="${bookRepairDelegate}" camunda:asyncBefore="true">
         <bpmn:documentation>Books a repair in the workshop and returns the repair order id. Only when the contract covers the repair and the bike can be repaired.</bpmn:documentation>
         <bpmn:extensionElements>
           <camunda:inputOutput>
@@ -54,7 +54,7 @@
           </camunda:properties>
         </bpmn:extensionElements>
       </bpmn:serviceTask>
-      <bpmn:serviceTask id="orderReplacementBike" name="Order replacement bike" camunda:delegateExpression="${orderReplacementBikeDelegate}" camunda:asyncBefore="true">
+      <bpmn:serviceTask id="serviceTask_orderReplacementBike" name="Order replacement bike" camunda:delegateExpression="${orderReplacementBikeDelegate}" camunda:asyncBefore="true">
         <bpmn:documentation>Orders a replacement bike and returns the order id. Only when the bike cannot be repaired and the contract covers a replacement.</bpmn:documentation>
         <bpmn:extensionElements>
           <camunda:properties>
@@ -62,7 +62,7 @@
           </camunda:properties>
         </bpmn:extensionElements>
       </bpmn:serviceTask>
-      <bpmn:userTask id="assessDamage" name="Assess damage">
+      <bpmn:userTask id="userTask_assessDamage" name="Assess damage" camunda:asyncAfter="true">
         <bpmn:documentation>Asks a person of the service team how to handle the damage and returns the answer. Use it when the report is unclear or the contract does not cover the damage.</bpmn:documentation>
         <bpmn:extensionElements>
           <camunda:inputOutput>
@@ -90,7 +90,7 @@
     <bpmn:sequenceFlow id="flow_agentCompleted" name="yes" sourceRef="gateway_agentCompleted" targetRef="endEvent_damageReportHandled">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${agentOutput_outcome == 'completed' &amp;&amp; (execution.getVariable('repairOrderId') != null || execution.getVariable('replacementOrderId') != null)}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:userTask id="userTask_reviewAgentResult" name="Review agent result">
+    <bpmn:userTask id="userTask_reviewAgentResult" name="Review agent result" camunda:asyncAfter="true">
       <bpmn:documentation>The agent ended without completing the work, for example at a limit. A person reads agentOutput and finishes the case.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
@@ -118,16 +118,16 @@
       <bpmndi:BPMNShape id="BPMNShape_subProcess_handleDamageReport" bpmnElement="subProcess_handleDamageReport" isExpanded="true">
         <dc:Bounds x="176" y="80" width="365" height="309" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_lookUpContract" bpmnElement="lookUpContract">
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_lookUpContract" bpmnElement="serviceTask_lookUpContract">
         <dc:Bounds x="226" y="125" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_bookRepair" bpmnElement="bookRepair">
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_bookRepair" bpmnElement="serviceTask_bookRepair">
         <dc:Bounds x="426" y="125" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_orderReplacementBike" bpmnElement="orderReplacementBike">
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_orderReplacementBike" bpmnElement="serviceTask_orderReplacementBike">
         <dc:Bounds x="226" y="265" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_assessDamage" bpmnElement="assessDamage">
+      <bpmndi:BPMNShape id="BPMNShape_userTask_assessDamage" bpmnElement="userTask_assessDamage">
         <dc:Bounds x="426" y="265" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_gateway_agentCompleted" bpmnElement="gateway_agentCompleted" isMarkerVisible="true">
