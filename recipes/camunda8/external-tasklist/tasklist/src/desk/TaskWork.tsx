@@ -54,20 +54,18 @@ export function TaskWork({ task }: { task: Task }) {
     }
   }, [formShown, showForm]);
 
+  // The focus target is set before the command goes out: the task-changed event can show the change before its answer.
+  const forgetFocus = () => {
+    focusNext.current = null;
+  };
   const handover: Handover = {
     claim: () => {
-      commands.claim.mutate(undefined, {
-        onSuccess: () => {
-          focusNext.current = 'form';
-        },
-      });
+      focusNext.current = showForm ? null : 'form';
+      commands.claim.mutate(undefined, { onError: forgetFocus });
     },
     unclaim: () => {
-      commands.unclaim.mutate(undefined, {
-        onSuccess: () => {
-          focusNext.current = 'card';
-        },
-      });
+      focusNext.current = 'card';
+      commands.unclaim.mutate(undefined, { onError: forgetFocus });
     },
     claiming: commands.claim.isPending,
     unclaiming: commands.unclaim.isPending,

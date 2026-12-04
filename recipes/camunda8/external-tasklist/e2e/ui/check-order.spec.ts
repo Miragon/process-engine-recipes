@@ -14,9 +14,22 @@ test('sales checks the order in the sandboxed form of the order application', as
   await detail.getByRole('button', { name: 'Show form' }).click();
   await expect(detail.getByText('Read-only: claim the task to change it')).toBeVisible();
   await detail.getByRole('button', { name: 'Claim task' }).click();
+  // The unclaim's answer is held back until its task-changed event has shown the claim card: the focus moves all the same.
+  const assignment = `**/api/tasks/${task.userTaskKey}/assignment`;
+  await page.route(
+    assignment,
+    async (route) => {
+      const response = await route.fetch();
+      await expect(detail.getByRole('button', { name: 'Show form' })).toBeVisible();
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  const unclaimed = page.waitForResponse(assignment);
   await detail.getByRole('button', { name: 'Unclaim' }).click();
   await expect(detail.getByRole('button', { name: 'Show form' })).toBeVisible();
   await expect(detail.locator('.claim-card')).toBeFocused();
+  await unclaimed;
 
   await detail.getByRole('button', { name: 'Claim task' }).click();
 
