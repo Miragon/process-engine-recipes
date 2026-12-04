@@ -24,6 +24,8 @@ Most engine material shows how to use an engine. The harder questions come later
 | Engine plugin that streams process events to an event bus | [`cibseven-engine-plugin-history-events`](recipes/cibseven/engine-plugin-history-events/README.md) | CIB seven 3.0 | Java |
 | One tasklist for the user tasks of several process applications | [`camunda8-external-tasklist`](recipes/camunda8/external-tasklist/README.md) | Camunda 8.10 | Kotlin |
 
+Not sure which recipe fits, or why the problem exists in the first place? The [background pages](docs/README.md) list the recipes by problem and explain the mechanism, the alternatives and their trade-offs. The foundations of process engines are explained with the [process-engine-blueprints](https://github.com/Miragon/process-engine-blueprints/blob/main/docs/README.md).
+
 Looking for an older showcase? They are preserved at the tag [`archive/showcases-2026`](https://github.com/Miragon/process-engine-recipes/tree/archive/showcases-2026).
 
 ## Working on a recipe

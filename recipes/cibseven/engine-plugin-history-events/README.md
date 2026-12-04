@@ -4,6 +4,8 @@ Other systems want to know when a process starts, a task completes or a process 
 
 **Serves:** Java developers who write their first CIB seven engine plugin, or who need to understand one they found.
 
+**Background:** [why the problem exists, alternatives and trade-offs](../../../docs/concepts/engine-plugin-history-events.md)
+
 ![Kafka UI showing the topic process-events with four messages of one leasing application: PROCESS_STARTED, two TASK_COMPLETED and PROCESS_ENDED](images/kafka-ui-process-events.png)
 
 ## Ingredients

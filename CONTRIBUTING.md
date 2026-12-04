@@ -5,7 +5,7 @@ See [AGENTS.md](AGENTS.md) for the rules of a recipe. Use Conventional Commits; 
 ## Adding a recipe
 
 1. Create `recipes/<engine>/<problem>/` with its `recipe.yaml`, `README.md` and `AGENTS.md`. Use an existing engine folder (`camunda7`, `camunda8`, `cibseven`) or add a new one. The recipe's `name` is `<engine>-<problem>`. Write the `README.md` along [`RECIPE_TEMPLATE.md`](RECIPE_TEMPLATE.md).
-2. Add its row to the root `README.md`.
+2. Add its row to the root `README.md` and to the problem index in `docs/README.md`; the docs smoke test fails when a recipe is missing there. A background page in `docs/concepts/` is optional at first: copy the headings of an existing one, keep it free of code, give claims a tag in `docs/sources.md` and link the page from the recipe's README (`Background` line) and from `docs/.vitepress/config.ts`.
 3. Add its isolated blocks to `.github/dependabot.yml`, labelled `recipe:<name>`.
 4. Add yourself to `.github/CODEOWNERS` as owner of the recipe's path only, for example `/recipes/<engine>/<problem>/ @you`. The recipe is yours to review and keep up to date.
 5. Run `scripts/generate-idea-config.sh`, so IntelliJ imports the recipe's build when the repository root is opened.
@@ -17,3 +17,13 @@ Open the repository root: the committed `.idea/misc.xml` and `.idea/gradle.xml` 
 ## Worktree setup with Orca
 
 [`orca.yaml`](orca.yaml) prepares every worktree Orca creates: it runs each executable `recipes/<engine>/<problem>/orca-setup.sh`. A recipe opts in by adding that script. Keep it idempotent, let it check the tools the recipe needs and fetch dependencies and images, and do not start long-running services, because parallel worktrees would compete for the same ports. Orca reads `orca.yaml` from the main checkout and asks once whether you trust it; run a recipe's script by hand at any time.
+
+## Background pages
+
+`docs/` is a VitePress site built with the Miragon docs kit (`@miragon/docs-starter`), its own npm project. Links to files outside `docs/` are written as relative paths so they work on GitHub; the site turns them into links to GitHub.
+
+```bash
+cd docs && npm ci && npm run build && npm test   # preview: npm run dev
+```
+
+`.github/workflows/docs.yml` builds the site on every pull request that touches `docs/` and deploys it to GitHub Pages from `main`.

@@ -4,6 +4,8 @@ A process test that completes service tasks by hand proves the model, but not th
 
 **Serves:** Java developers who write process tests for CIB seven.
 
+**Background:** [why the problem exists, alternatives and trade-offs](../../../docs/concepts/embedded-process-tests.md)
+
 ![JGiven report of the scenario "High contract value waits for the manager", written as Given, When and Then sentences](images/jgiven-report.png)
 
 ## Ingredients
