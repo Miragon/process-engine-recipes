@@ -33,28 +33,28 @@ public final class BikeLeasingProcessProcessApi {
       return EndEventLeasingActive.INSTANCE;
     }
 
+    public static ServiceTaskOrderBike serviceTaskOrderBike() {
+      return ServiceTaskOrderBike.INSTANCE;
+    }
+
     public static StartEventLeasingRequestReceived startEventLeasingRequestReceived() {
       return StartEventLeasingRequestReceived.INSTANCE;
     }
 
-    public static TaskApproveApplication taskApproveApplication() {
-      return TaskApproveApplication.INSTANCE;
-    }
-
-    public static TaskOrderBike taskOrderBike() {
-      return TaskOrderBike.INSTANCE;
+    public static UserTaskApproveApplication userTaskApproveApplication() {
+      return UserTaskApproveApplication.INSTANCE;
     }
 
     public static List<FlowNode> all() {
       return List.of(
           EndEventLeasingActive.INSTANCE,
+          ServiceTaskOrderBike.INSTANCE,
           StartEventLeasingRequestReceived.INSTANCE,
-          TaskApproveApplication.INSTANCE,
-          TaskOrderBike.INSTANCE);
+          UserTaskApproveApplication.INSTANCE);
     }
 
     public static final class EndEventLeasingActive extends AbstractFlowNode implements Event {
-      public static final String ELEMENT_ID = "EndEvent_leasingActive";
+      public static final String ELEMENT_ID = "endEvent_leasingActive";
 
       public static final EndEventLeasingActive INSTANCE = new EndEventLeasingActive();
 
@@ -68,8 +68,34 @@ public final class BikeLeasingProcessProcessApi {
       }
     }
 
+    public static final class ServiceTaskOrderBike extends AbstractFlowNode implements HasSuccessors<ServiceTaskOrderBike.Next>, HasJobType {
+      public static final String ELEMENT_ID = "serviceTask_orderBike";
+
+      public static final ServiceTaskOrderBike INSTANCE = new ServiceTaskOrderBike();
+
+      private ServiceTaskOrderBike() {
+        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Order bike");
+      }
+
+      @Override
+      public String getJobType() {
+        return ServiceTasks.ORDER_BIKE_DELEGATE;
+      }
+
+      @Override
+      public Next getNext() {
+        return new Next();
+      }
+
+      public static final class Next {
+        public SequenceFlows<EndEventLeasingActive> endEventLeasingActive() {
+          return SequenceFlows.single(new ElementId("flow_orderToEnd"), EndEventLeasingActive.INSTANCE);
+        }
+      }
+    }
+
     public static final class StartEventLeasingRequestReceived extends AbstractFlowNode implements HasSuccessors<StartEventLeasingRequestReceived.Next>, Event {
-      public static final String ELEMENT_ID = "StartEvent_leasingRequestReceived";
+      public static final String ELEMENT_ID = "startEvent_leasingRequestReceived";
 
       public static final StartEventLeasingRequestReceived INSTANCE = new StartEventLeasingRequestReceived();
 
@@ -88,18 +114,18 @@ public final class BikeLeasingProcessProcessApi {
       }
 
       public static final class Next {
-        public SequenceFlows<TaskApproveApplication> taskApproveApplication() {
-          return SequenceFlows.single(new ElementId("Flow_start_to_approve"), TaskApproveApplication.INSTANCE);
+        public SequenceFlows<UserTaskApproveApplication> userTaskApproveApplication() {
+          return SequenceFlows.single(new ElementId("flow_startToApprove"), UserTaskApproveApplication.INSTANCE);
         }
       }
     }
 
-    public static final class TaskApproveApplication extends AbstractFlowNode implements HasSuccessors<TaskApproveApplication.Next> {
-      public static final String ELEMENT_ID = "Task_ApproveApplication";
+    public static final class UserTaskApproveApplication extends AbstractFlowNode implements HasSuccessors<UserTaskApproveApplication.Next> {
+      public static final String ELEMENT_ID = "userTask_approveApplication";
 
-      public static final TaskApproveApplication INSTANCE = new TaskApproveApplication();
+      public static final UserTaskApproveApplication INSTANCE = new UserTaskApproveApplication();
 
-      private TaskApproveApplication() {
+      private UserTaskApproveApplication() {
         super(new ElementId(ELEMENT_ID), BpmnElementType.USER_TASK, "Approve application");
       }
 
@@ -109,34 +135,8 @@ public final class BikeLeasingProcessProcessApi {
       }
 
       public static final class Next {
-        public SequenceFlows<TaskOrderBike> taskOrderBike() {
-          return SequenceFlows.single(new ElementId("Flow_approve_to_order"), TaskOrderBike.INSTANCE);
-        }
-      }
-    }
-
-    public static final class TaskOrderBike extends AbstractFlowNode implements HasSuccessors<TaskOrderBike.Next>, HasJobType {
-      public static final String ELEMENT_ID = "Task_OrderBike";
-
-      public static final TaskOrderBike INSTANCE = new TaskOrderBike();
-
-      private TaskOrderBike() {
-        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Order bike");
-      }
-
-      @Override
-      public String getJobType() {
-        return ServiceTasks.ORDER_BIKE_DELEGATE;
-      }
-
-      @Override
-      public Next getNext() {
-        return new Next();
-      }
-
-      public static final class Next {
-        public SequenceFlows<EndEventLeasingActive> endEventLeasingActive() {
-          return SequenceFlows.single(new ElementId("Flow_order_to_end"), EndEventLeasingActive.INSTANCE);
+        public SequenceFlows<ServiceTaskOrderBike> serviceTaskOrderBike() {
+          return SequenceFlows.single(new ElementId("flow_approveToOrder"), ServiceTaskOrderBike.INSTANCE);
         }
       }
     }

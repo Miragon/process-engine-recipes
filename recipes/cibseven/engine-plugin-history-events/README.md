@@ -74,16 +74,17 @@ sequenceDiagram
     participant Bus as Event bus
 
     User->>Engine: complete "Approve application"
-    Engine->>Handler: activity end Task_ApproveApplication
+    Engine->>Handler: activity end userTask_approveApplication
     Handler->>Engine: publish after commit
-    Engine->>Engine: run "Order bike"
-    alt Order bike succeeds
-        Engine->>Bus: TASK_COMPLETED, TASK_COMPLETED, PROCESS_ENDED
-    else Order bike throws
-        Engine-->>User: rollback, the task is open again
+    alt transaction commits
+        Engine->>Bus: TASK_COMPLETED
+    else transaction rolls back
+        Engine-->>User: the task is open again
         Note over Bus: nothing published
     end
 ```
+
+The model sets save points: `asyncBefore` on the start event and on "Order bike", `asyncAfter` on "Approve application". Each step therefore runs in its own transaction on the job executor and publishes its process events after its own commit. If "Order bike" throws, only its job rolls back: the approval stays completed and published, the job retries, and `TASK_COMPLETED` for the order and `PROCESS_ENDED` follow once it succeeds.
 
 The process [`bike-leasing.bpmn`](src/main/resources/bpmn/bike-leasing.bpmn) is the MiraVelo leasing from the CIB seven developer training, cut down to what the plugin needs: a user task "Approve application", a service task "Order bike" and an end event. [`OrderBikeDelegate`](src/main/java/io/miragon/miravelo/leasing/adapter/inbound/cibseven/OrderBikeDelegate.java) calls one use case.
 
@@ -96,13 +97,14 @@ docker compose -f stack/docker-compose.yml up -d
 ./mvnw spring-boot:run
 ```
 
-Start a leasing application and complete its approval through the engine's REST API:
+Start a leasing application and complete its approval through the engine's REST API. The start event is a save point, so the job executor creates the task a moment after the start call returns:
 
 ```bash
 curl -u admin:admin -H 'Content-Type: application/json' \
   -d '{"businessKey":"APP-4711"}' \
   http://localhost:8080/engine-rest/process-definition/key/bikeLeasingProcess/start
 
+sleep 1
 TASK_ID=$(curl -s -u admin:admin 'http://localhost:8080/engine-rest/task?processInstanceBusinessKey=APP-4711' | jq -r '.[0].id')
 curl -u admin:admin -H 'Content-Type: application/json' -d '{}' \
   http://localhost:8080/engine-rest/task/$TASK_ID/complete
@@ -111,18 +113,18 @@ curl -u admin:admin -H 'Content-Type: application/json' -d '{}' \
 Kafka UI at http://localhost:8090 shows four messages on the topic `process-events`. The CIB seven web client at http://localhost:8080 (`admin` / `admin`) still shows the instance in its history. Each message is JSON like this:
 
 ```json
-{"type":"TASK_COMPLETED","processDefinitionKey":"bikeLeasingProcess","processInstanceId":"36dfa725-…","businessKey":"APP-4711","activityId":"Task_ApproveApplication","occurredAt":"2026-11-14T07:37:16.470Z"}
+{"type":"TASK_COMPLETED","processDefinitionKey":"bikeLeasingProcess","processInstanceId":"36dfa725-…","businessKey":"APP-4711","activityId":"userTask_approveApplication","occurredAt":"2026-11-14T07:37:16.470Z"}
 ```
 
 Stop the stack with `docker compose -f stack/docker-compose.yml down`.
 
 ## Taste test
 
-`./mvnw -B verify` runs [`ProcessEventsProcessTest`](src/test/java/io/miragon/miravelo/leasing/adapter/inbound/cibseven/history/ProcessEventsProcessTest.java) on the embedded engine with the test binder. It reads the destination through `OutputDestination` and checks three things:
+`./mvnw -B verify` runs [`ProcessEventsProcessTest`](src/test/java/io/miragon/miravelo/leasing/adapter/inbound/cibseven/history/ProcessEventsProcessTest.java) on the embedded engine with the test binder. The test switches the job executor off and executes the save-point jobs itself, so every run sees the same order. It reads the destination through `OutputDestination` and checks three things:
 
 - **All process events, in order, once.** Start, approval and order produce exactly `PROCESS_STARTED`, two `TASK_COMPLETED` and `PROCESS_ENDED` with the business key.
 - **Cockpit keeps its history.** The finished user task is still in `HistoryService`.
-- **A rollback publishes nothing.** If `OrderBikeUseCase` throws, completing the approval fails, the task is open again and the destination stays empty. Publish without the `COMMITTED` listener and this test fails.
+- **A rollback publishes nothing.** If the caller's transaction fails after it completed the approval, the task is open again and the destination stays empty. Publish without the `COMMITTED` listener and this test fails.
 
 Unit tests without an engine cover the plugin, the delegate, the use case and the event bus adapter.
 
