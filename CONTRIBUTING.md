@@ -6,7 +6,7 @@ See [AGENTS.md](AGENTS.md) for the rules of a recipe. Use Conventional Commits; 
 
 1. Create `recipes/<engine>/<problem>/` with its `recipe.yaml`, `README.md` and `AGENTS.md`. Use an existing engine folder (`camunda7`, `camunda8`, `cibseven`) or add a new one. The recipe's `name` is `<engine>-<problem>`. Write the `README.md` along [`RECIPE_TEMPLATE.md`](RECIPE_TEMPLATE.md).
 2. Add its row to the root `README.md`.
-3. Add its isolated blocks to `.github/dependabot.yml`, labelled `recipe:<name>`.
+3. Add its isolated blocks to `.github/dependabot.yml`.
 4. Add yourself to `.github/CODEOWNERS` as owner of the recipe's path only, for example `/recipes/<engine>/<problem>/ @you`. The recipe is yours to review and keep up to date.
 5. Run `scripts/generate-idea-config.sh`, so IntelliJ imports the recipe's build when the repository root is opened.
 
