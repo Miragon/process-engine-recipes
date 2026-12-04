@@ -35,7 +35,8 @@ class DamageReportAgentProcessTest {
 
         assertThat(damageReport).isCompleted()
                 .hasCompletedElementsInOrder("lookUpContract", "bookRepair", "endEvent_damageReportHandled")
-                .hasNotActivatedElements("orderReplacementBike", "assessDamage", "userTask_reviewAgentResult");
+                .hasNotActivatedElements("orderReplacementBike", "assessDamage", "userTask_reviewAgentResult")
+                .hasVariable("repairOrderId", "REPAIR-C-4711");
         assertThat(FakeLlm.requestBodies().getFirst())
                 .contains("Handle the damage report for leasing contract C-4711.")
                 .contains("<report>The rear brake is broken.</report>");
@@ -59,7 +60,8 @@ class DamageReportAgentProcessTest {
         assertThat(damageReport).isCompleted()
                 .hasCompletedElementsInOrder("lookUpContract", "assessDamage", "orderReplacementBike",
                         "endEvent_damageReportHandled")
-                .hasNotActivatedElements("bookRepair", "userTask_reviewAgentResult");
+                .hasNotActivatedElements("bookRepair", "userTask_reviewAgentResult")
+                .hasVariable("replacementOrderId", "REPLACEMENT-C-4711");
         assertThat(FakeLlm.requestBodies().get(2))
                 .contains("Can the bent frame be repaired?")
                 .contains("No, the frame is cracked. Order a replacement bike.");
@@ -76,6 +78,33 @@ class DamageReportAgentProcessTest {
         assertThat(damageReport).isActive()
                 .hasActiveElements("userTask_reviewAgentResult")
                 .hasNotActivatedElements("bookRepair", "orderReplacementBike", "assessDamage");
+    }
+
+    @Test
+    void agentThatClaimsWorkItDidNotDoHandsTheCaseToAPerson() {
+        FakeLlm.answersInOrder(
+                toolCall("lookUpContract", "{}"),
+                text("{\"handled\": true, \"summary\": \"Repair booked.\"}"));
+
+        var damageReport = startDamageReport("The rear brake is broken.");
+
+        assertThat(damageReport).isActive()
+                .hasActiveElements("userTask_reviewAgentResult")
+                .hasNotActivatedElements("bookRepair", "orderReplacementBike");
+    }
+
+    @Test
+    void answerThatIsNoJsonHandsTheCaseToAPerson() {
+        FakeLlm.answersInOrder(
+                toolCall("lookUpContract", "{}"),
+                toolCall("bookRepair", "{\"damageSummary\": \"The rear brake is broken.\"}"),
+                text("I booked the repair."));
+
+        var damageReport = startDamageReport("The rear brake is broken.");
+
+        assertThat(damageReport).isActive()
+                .hasCompletedElements("bookRepair")
+                .hasActiveElements("userTask_reviewAgentResult");
     }
 
     @Test

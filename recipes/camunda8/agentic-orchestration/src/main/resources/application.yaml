@@ -1,16 +1,23 @@
 server:
   port: 8085
 
+# Without a profile, the own worker asks FakeNextStepAdvisor. With the profile openai or anthropic it asks that API.
+# The AI Agent connector always calls the OpenAI-compatible API in llm.openai.
 llm:
-  base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
-  # Ollama ignores the key, but the AI Agent connector requires one.
-  api-key: ${OPENAI_API_KEY:no-key}
-  model: ${LLM_MODEL:gpt-6-luna}
+  openai:
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    # Ollama ignores the key, but the AI Agent connector requires one.
+    api-key: ${OPENAI_API_KEY:no-key}
+    model: ${OPENAI_MODEL:gpt-6-luna}
+  anthropic:
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com/v1/}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
 
-# The AI Agent connector reads {{secrets.LLM_BASE_URL}} from SECRET_LLM_BASE_URL, so both routes share llm.*.
-SECRET_LLM_BASE_URL: ${llm.base-url}
-SECRET_LLM_API_KEY: ${llm.api-key}
-SECRET_LLM_MODEL: ${llm.model}
+# The AI Agent connector reads {{secrets.LLM_BASE_URL}} from SECRET_LLM_BASE_URL.
+SECRET_LLM_BASE_URL: ${llm.openai.base-url}
+SECRET_LLM_API_KEY: ${llm.openai.api-key}
+SECRET_LLM_MODEL: ${llm.openai.model}
 
 camunda:
   client:

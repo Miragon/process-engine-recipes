@@ -10,11 +10,11 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Starts the application against a Camunda engine in a container, with both routes pointed at {@link FakeLlm}.
+ * Starts the application against a Camunda engine in a container, with the AI Agent connector pointed at {@link FakeLlm} and the own worker on the fake advisor.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = {"llm.api-key=test-key", "llm.model=test-model"})
+@SpringBootTest(properties = {"llm.openai.api-key=test-key", "llm.openai.model=test-model"})
 @CamundaSpringProcessTest
 @ContextConfiguration(initializers = FakeLlm.class)
 @interface ProcessTest {

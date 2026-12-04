@@ -453,7 +453,7 @@ updates:
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
       - dependency-name: 'io.camunda.connector:*'
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
-      # LangChain4j follows the version that connector-agentic-ai brings, so both routes share one client.
+      # LangChain4j follows the version that connector-agentic-ai brings, so the classpath holds one LangChain4j.
       - dependency-name: 'dev.langchain4j:*'
     groups:
       agentic-orchestration-maven:
