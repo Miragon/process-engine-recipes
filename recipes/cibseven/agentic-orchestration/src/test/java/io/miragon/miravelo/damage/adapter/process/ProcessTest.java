@@ -10,12 +10,12 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Starts the application with the job executor off, the AI Agent connector pointed at {@link FakeLlm} and the own delegate on the fake triage.
+ * Starts the application with the job executor off, the AI Agent connector pointed at {@link FakeLlm} and the own delegate on {@code FakeDamageTriage}.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @SpringBootTest
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "fake"})
 @ContextConfiguration(initializers = FakeLlm.class)
 @interface ProcessTest {
 }

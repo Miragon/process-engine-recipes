@@ -16,7 +16,7 @@ import static org.cibseven.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assert
 import static org.cibseven.bpm.engine.test.assertions.bpmn.BpmnAwareTests.init;
 
 /**
- * Runs the delegate route with {@code FakeDamageTriage}, the triage of the default profile: the process is tested
+ * Runs the delegate route with {@code FakeDamageTriage}, the triage of the profile {@code fake}: the process is tested
  * without a model. The LLM adapters have tests of their own.
  */
 @ProcessTest

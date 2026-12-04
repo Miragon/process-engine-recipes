@@ -3,7 +3,7 @@ package io.miragon.miravelo.damage.adapter.outbound;
 import io.miragon.miravelo.damage.adapter.outbound.fake.FakeDamageTriage;
 import io.miragon.miravelo.damage.adapter.outbound.llm.AnthropicProperties;
 import io.miragon.miravelo.damage.adapter.outbound.llm.LlmDamageTriageConfiguration;
-import io.miragon.miravelo.damage.adapter.outbound.llm.OpenAiProperties;
+import io.miragon.miravelo.damage.adapter.outbound.llm.OllamaProperties;
 import io.miragon.miravelo.damage.application.port.outbound.DamageTriage;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -19,14 +19,14 @@ class DamageTriageProfilesTest {
             .withUserConfiguration(LlmPropertiesConfiguration.class,
                     FakeDamageTriage.class, LlmDamageTriageConfiguration.class)
             .withPropertyValues(
-                    "llm.openai.base-url=http://localhost/v1", "llm.openai.model=m", "llm.openai.api-key=k",
+                    "llm.ollama.base-url=http://localhost/v1", "llm.ollama.model=m", "llm.ollama.api-key=k",
                     "llm.anthropic.base-url=http://localhost/v1/", "llm.anthropic.model=m", "llm.anthropic.api-key=k");
 
     @ParameterizedTest
     @CsvSource({
-            "'', fakeDamageTriage",
-            "openai, openAiDamageTriage",
+            "'', ollamaDamageTriage",
             "anthropic, anthropicDamageTriage",
+            "fake, fakeDamageTriage",
     })
     void eachProfileActivatesExactlyOneTriage(String profile, String expectedTriage) {
         contextRunner.withPropertyValues("spring.profiles.active=" + profile)
@@ -35,7 +35,7 @@ class DamageTriageProfilesTest {
     }
 
     @Configuration
-    @EnableConfigurationProperties({OpenAiProperties.class, AnthropicProperties.class})
+    @EnableConfigurationProperties({OllamaProperties.class, AnthropicProperties.class})
     static class LlmPropertiesConfiguration {
     }
 }
