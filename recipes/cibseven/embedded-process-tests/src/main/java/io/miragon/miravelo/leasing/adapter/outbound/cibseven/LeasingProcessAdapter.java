@@ -32,12 +32,12 @@ public class LeasingProcessAdapter implements LeasingProcess {
 
     @Override
     public void approveApplication(String applicationId) {
-        completeTask(applicationId, FlowNodes.TaskApproveApplication.ELEMENT_ID);
+        completeTask(applicationId, FlowNodes.UserTaskApproveApplication.ELEMENT_ID);
     }
 
     @Override
     public void prepareContract(String applicationId) {
-        completeTask(applicationId, FlowNodes.TaskPrepareContract.ELEMENT_ID);
+        completeTask(applicationId, FlowNodes.UserTaskPrepareContract.ELEMENT_ID);
     }
 
     private void completeTask(String applicationId, String taskDefinitionKey) {

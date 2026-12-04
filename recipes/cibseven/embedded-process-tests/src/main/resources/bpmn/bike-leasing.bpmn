@@ -1,127 +1,127 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_bike_order" targetNamespace="http://miragon.io/miravelo/bike-order" exporter="Camunda Modeler" exporterVersion="5.20.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:process id="bikeLeasingProcess" name="MiraVelo Bike Leasing" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:startEvent id="StartEvent_leasingRequestReceived" name="Leasing request received">
-      <bpmn:outgoing>Flow_start_to_value</bpmn:outgoing>
+    <bpmn:startEvent id="startEvent_leasingRequestReceived" name="Leasing request received" camunda:asyncBefore="true">
+      <bpmn:outgoing>flow_startToValue</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:exclusiveGateway id="Gateway_contractValue" name="Contract value?" default="Flow_value_to_auto">
-      <bpmn:incoming>Flow_start_to_value</bpmn:incoming>
-      <bpmn:outgoing>Flow_value_to_manager</bpmn:outgoing>
-      <bpmn:outgoing>Flow_value_to_auto</bpmn:outgoing>
+    <bpmn:exclusiveGateway id="gateway_contractValue" name="Contract value?" default="flow_valueToAuto">
+      <bpmn:incoming>flow_startToValue</bpmn:incoming>
+      <bpmn:outgoing>flow_valueToManager</bpmn:outgoing>
+      <bpmn:outgoing>flow_valueToAuto</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:userTask id="Task_ApproveApplication" name="Approve application">
-      <bpmn:incoming>Flow_value_to_manager</bpmn:incoming>
-      <bpmn:outgoing>Flow_manager_to_merge</bpmn:outgoing>
+    <bpmn:userTask id="userTask_approveApplication" name="Approve application" camunda:asyncAfter="true">
+      <bpmn:incoming>flow_valueToManager</bpmn:incoming>
+      <bpmn:outgoing>flow_managerToMerge</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:boundaryEvent id="BoundaryEvent_reminder" name="After 3 days" cancelActivity="false" attachedToRef="Task_ApproveApplication">
-      <bpmn:outgoing>Flow_reminder_to_send</bpmn:outgoing>
+    <bpmn:boundaryEvent id="timerEvent_reminder" name="After 3 days" cancelActivity="false" attachedToRef="userTask_approveApplication">
+      <bpmn:outgoing>flow_reminderToSend</bpmn:outgoing>
       <bpmn:timerEventDefinition>
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:serviceTask id="Task_SendReminder" name="Send reminder" camunda:asyncBefore="true" camunda:delegateExpression="${sendReminderDelegate}">
-      <bpmn:incoming>Flow_reminder_to_send</bpmn:incoming>
-      <bpmn:outgoing>Flow_send_to_reminderEnd</bpmn:outgoing>
+    <bpmn:serviceTask id="serviceTask_sendReminder" name="Send reminder" camunda:asyncBefore="true" camunda:delegateExpression="${sendReminderDelegate}">
+      <bpmn:incoming>flow_reminderToSend</bpmn:incoming>
+      <bpmn:outgoing>flow_sendToReminderEnd</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:endEvent id="EndEvent_reminderSent" name="Reminder sent">
-      <bpmn:incoming>Flow_send_to_reminderEnd</bpmn:incoming>
+    <bpmn:endEvent id="endEvent_reminderSent" name="Reminder sent">
+      <bpmn:incoming>flow_sendToReminderEnd</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:serviceTask id="Task_AutoApprove" name="Auto-approve" camunda:asyncBefore="true" camunda:delegateExpression="${autoApproveDelegate}">
-      <bpmn:incoming>Flow_value_to_auto</bpmn:incoming>
-      <bpmn:outgoing>Flow_auto_to_merge</bpmn:outgoing>
+    <bpmn:serviceTask id="serviceTask_autoApprove" name="Auto-approve" camunda:asyncBefore="true" camunda:delegateExpression="${autoApproveDelegate}">
+      <bpmn:incoming>flow_valueToAuto</bpmn:incoming>
+      <bpmn:outgoing>flow_autoToMerge</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="Gateway_approvalMerge">
-      <bpmn:incoming>Flow_manager_to_merge</bpmn:incoming>
-      <bpmn:incoming>Flow_auto_to_merge</bpmn:incoming>
-      <bpmn:outgoing>Flow_merge_to_prepare</bpmn:outgoing>
+    <bpmn:exclusiveGateway id="gateway_approvalMerge">
+      <bpmn:incoming>flow_managerToMerge</bpmn:incoming>
+      <bpmn:incoming>flow_autoToMerge</bpmn:incoming>
+      <bpmn:outgoing>flow_mergeToPrepare</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:userTask id="Task_PrepareContract" name="Prepare contract">
-      <bpmn:incoming>Flow_merge_to_prepare</bpmn:incoming>
-      <bpmn:outgoing>Flow_prepare_to_charge</bpmn:outgoing>
+    <bpmn:userTask id="userTask_prepareContract" name="Prepare contract" camunda:asyncAfter="true">
+      <bpmn:incoming>flow_mergeToPrepare</bpmn:incoming>
+      <bpmn:outgoing>flow_prepareToOrder</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:serviceTask id="Task_OrderBike" name="Order bike" camunda:asyncBefore="true" camunda:delegateExpression="${orderBikeDelegate}">
-      <bpmn:incoming>Flow_prepare_to_charge</bpmn:incoming>
-      <bpmn:outgoing>Flow_charge_to_ship</bpmn:outgoing>
+    <bpmn:serviceTask id="serviceTask_orderBike" name="Order bike" camunda:asyncBefore="true" camunda:delegateExpression="${orderBikeDelegate}">
+      <bpmn:incoming>flow_prepareToOrder</bpmn:incoming>
+      <bpmn:outgoing>flow_orderToHandOver</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Task_HandOver" name="Hand over" camunda:asyncBefore="true" camunda:delegateExpression="${handOverBikeDelegate}">
-      <bpmn:incoming>Flow_charge_to_ship</bpmn:incoming>
-      <bpmn:outgoing>Flow_ship_to_end</bpmn:outgoing>
+    <bpmn:serviceTask id="serviceTask_handOver" name="Hand over" camunda:asyncBefore="true" camunda:delegateExpression="${handOverBikeDelegate}">
+      <bpmn:incoming>flow_orderToHandOver</bpmn:incoming>
+      <bpmn:outgoing>flow_handOverToEnd</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:endEvent id="EndEvent_leasingActive" name="Leasing active">
-      <bpmn:incoming>Flow_ship_to_end</bpmn:incoming>
+    <bpmn:endEvent id="endEvent_leasingActive" name="Leasing active">
+      <bpmn:incoming>flow_handOverToEnd</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:sequenceFlow id="Flow_start_to_value" sourceRef="StartEvent_leasingRequestReceived" targetRef="Gateway_contractValue" />
-    <bpmn:sequenceFlow id="Flow_value_to_manager" name="≥ 1000" sourceRef="Gateway_contractValue" targetRef="Task_ApproveApplication">
+    <bpmn:sequenceFlow id="flow_startToValue" sourceRef="startEvent_leasingRequestReceived" targetRef="gateway_contractValue" />
+    <bpmn:sequenceFlow id="flow_valueToManager" name="≥ 1000" sourceRef="gateway_contractValue" targetRef="userTask_approveApplication">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${contractValue &gt;= 1000}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_value_to_auto" name="&#60; 1000" sourceRef="Gateway_contractValue" targetRef="Task_AutoApprove" />
-    <bpmn:sequenceFlow id="Flow_manager_to_merge" sourceRef="Task_ApproveApplication" targetRef="Gateway_approvalMerge" />
-    <bpmn:sequenceFlow id="Flow_reminder_to_send" sourceRef="BoundaryEvent_reminder" targetRef="Task_SendReminder" />
-    <bpmn:sequenceFlow id="Flow_send_to_reminderEnd" sourceRef="Task_SendReminder" targetRef="EndEvent_reminderSent" />
-    <bpmn:sequenceFlow id="Flow_auto_to_merge" sourceRef="Task_AutoApprove" targetRef="Gateway_approvalMerge" />
-    <bpmn:sequenceFlow id="Flow_merge_to_prepare" sourceRef="Gateway_approvalMerge" targetRef="Task_PrepareContract" />
-    <bpmn:sequenceFlow id="Flow_prepare_to_charge" sourceRef="Task_PrepareContract" targetRef="Task_OrderBike" />
-    <bpmn:sequenceFlow id="Flow_charge_to_ship" sourceRef="Task_OrderBike" targetRef="Task_HandOver" />
-    <bpmn:sequenceFlow id="Flow_ship_to_end" sourceRef="Task_HandOver" targetRef="EndEvent_leasingActive" />
+    <bpmn:sequenceFlow id="flow_valueToAuto" name="&#60; 1000" sourceRef="gateway_contractValue" targetRef="serviceTask_autoApprove" />
+    <bpmn:sequenceFlow id="flow_managerToMerge" sourceRef="userTask_approveApplication" targetRef="gateway_approvalMerge" />
+    <bpmn:sequenceFlow id="flow_reminderToSend" sourceRef="timerEvent_reminder" targetRef="serviceTask_sendReminder" />
+    <bpmn:sequenceFlow id="flow_sendToReminderEnd" sourceRef="serviceTask_sendReminder" targetRef="endEvent_reminderSent" />
+    <bpmn:sequenceFlow id="flow_autoToMerge" sourceRef="serviceTask_autoApprove" targetRef="gateway_approvalMerge" />
+    <bpmn:sequenceFlow id="flow_mergeToPrepare" sourceRef="gateway_approvalMerge" targetRef="userTask_prepareContract" />
+    <bpmn:sequenceFlow id="flow_prepareToOrder" sourceRef="userTask_prepareContract" targetRef="serviceTask_orderBike" />
+    <bpmn:sequenceFlow id="flow_orderToHandOver" sourceRef="serviceTask_orderBike" targetRef="serviceTask_handOver" />
+    <bpmn:sequenceFlow id="flow_handOverToEnd" sourceRef="serviceTask_handOver" targetRef="endEvent_leasingActive" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="bikeLeasingProcess">
-      <bpmndi:BPMNShape id="StartEvent_leasingRequestReceived_di" bpmnElement="StartEvent_leasingRequestReceived">
+      <bpmndi:BPMNShape id="startEvent_leasingRequestReceived_di" bpmnElement="startEvent_leasingRequestReceived">
         <dc:Bounds x="182" y="232" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="167" y="275" width="68" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_contractValue_di" bpmnElement="Gateway_contractValue" isMarkerVisible="true">
+      <bpmndi:BPMNShape id="gateway_contractValue_di" bpmnElement="gateway_contractValue" isMarkerVisible="true">
         <dc:Bounds x="265" y="225" width="50" height="50" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="321" y="243" width="78" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_approvalMerge_di" bpmnElement="Gateway_approvalMerge" isMarkerVisible="true">
+      <bpmndi:BPMNShape id="gateway_approvalMerge_di" bpmnElement="gateway_approvalMerge" isMarkerVisible="true">
         <dc:Bounds x="545" y="225" width="50" height="50" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_PrepareContract_di" bpmnElement="Task_PrepareContract">
+      <bpmndi:BPMNShape id="userTask_prepareContract_di" bpmnElement="userTask_prepareContract">
         <dc:Bounds x="650" y="210" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_OrderBike_di" bpmnElement="Task_OrderBike">
+      <bpmndi:BPMNShape id="serviceTask_orderBike_di" bpmnElement="serviceTask_orderBike">
         <dc:Bounds x="800" y="210" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_HandOver_di" bpmnElement="Task_HandOver">
+      <bpmndi:BPMNShape id="serviceTask_handOver_di" bpmnElement="serviceTask_handOver">
         <dc:Bounds x="950" y="210" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="EndEvent_leasingActive_di" bpmnElement="EndEvent_leasingActive">
+      <bpmndi:BPMNShape id="endEvent_leasingActive_di" bpmnElement="endEvent_leasingActive">
         <dc:Bounds x="1102" y="232" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="1101" y="275" width="39" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ApproveApplication_di" bpmnElement="Task_ApproveApplication">
+      <bpmndi:BPMNShape id="userTask_approveApplication_di" bpmnElement="userTask_approveApplication">
         <dc:Bounds x="390" y="130" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_SendReminder_di" bpmnElement="Task_SendReminder">
+      <bpmndi:BPMNShape id="serviceTask_sendReminder_di" bpmnElement="serviceTask_sendReminder">
         <dc:Bounds x="520" y="40" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="EndEvent_reminderSent_di" bpmnElement="EndEvent_reminderSent">
+      <bpmndi:BPMNShape id="endEvent_reminderSent_di" bpmnElement="endEvent_reminderSent">
         <dc:Bounds x="682" y="62" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="668" y="105" width="72" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_AutoApprove_di" bpmnElement="Task_AutoApprove">
+      <bpmndi:BPMNShape id="serviceTask_autoApprove_di" bpmnElement="serviceTask_autoApprove">
         <dc:Bounds x="390" y="300" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BoundaryEvent_reminder_di" bpmnElement="BoundaryEvent_reminder">
+      <bpmndi:BPMNShape id="timerEvent_reminder_di" bpmnElement="timerEvent_reminder">
         <dc:Bounds x="432" y="112" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="380" y="93" width="59" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Flow_start_to_value_di" bpmnElement="Flow_start_to_value">
+      <bpmndi:BPMNEdge id="flow_startToValue_di" bpmnElement="flow_startToValue">
         <di:waypoint x="218" y="250" />
         <di:waypoint x="265" y="250" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_value_to_manager_di" bpmnElement="Flow_value_to_manager">
+      <bpmndi:BPMNEdge id="flow_valueToManager_di" bpmnElement="flow_valueToManager">
         <di:waypoint x="290" y="225" />
         <di:waypoint x="290" y="170" />
         <di:waypoint x="390" y="170" />
@@ -129,7 +129,7 @@
           <dc:Bounds x="301" y="143" width="34" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_value_to_auto_di" bpmnElement="Flow_value_to_auto">
+      <bpmndi:BPMNEdge id="flow_valueToAuto_di" bpmnElement="flow_valueToAuto">
         <di:waypoint x="290" y="275" />
         <di:waypoint x="290" y="340" />
         <di:waypoint x="390" y="340" />
@@ -137,38 +137,38 @@
           <dc:Bounds x="301" y="313" width="34" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_manager_to_merge_di" bpmnElement="Flow_manager_to_merge">
+      <bpmndi:BPMNEdge id="flow_managerToMerge_di" bpmnElement="flow_managerToMerge">
         <di:waypoint x="490" y="170" />
         <di:waypoint x="570" y="170" />
         <di:waypoint x="570" y="225" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_reminder_to_send_di" bpmnElement="Flow_reminder_to_send">
+      <bpmndi:BPMNEdge id="flow_reminderToSend_di" bpmnElement="flow_reminderToSend">
         <di:waypoint x="450" y="110" />
         <di:waypoint x="450" y="78" />
         <di:waypoint x="520" y="78" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_send_to_reminderEnd_di" bpmnElement="Flow_send_to_reminderEnd">
+      <bpmndi:BPMNEdge id="flow_sendToReminderEnd_di" bpmnElement="flow_sendToReminderEnd">
         <di:waypoint x="620" y="80" />
         <di:waypoint x="682" y="80" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_auto_to_merge_di" bpmnElement="Flow_auto_to_merge">
+      <bpmndi:BPMNEdge id="flow_autoToMerge_di" bpmnElement="flow_autoToMerge">
         <di:waypoint x="490" y="340" />
         <di:waypoint x="570" y="340" />
         <di:waypoint x="570" y="275" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_merge_to_prepare_di" bpmnElement="Flow_merge_to_prepare">
+      <bpmndi:BPMNEdge id="flow_mergeToPrepare_di" bpmnElement="flow_mergeToPrepare">
         <di:waypoint x="595" y="250" />
         <di:waypoint x="650" y="250" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_prepare_to_charge_di" bpmnElement="Flow_prepare_to_charge">
+      <bpmndi:BPMNEdge id="flow_prepareToOrder_di" bpmnElement="flow_prepareToOrder">
         <di:waypoint x="750" y="250" />
         <di:waypoint x="800" y="250" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_charge_to_ship_di" bpmnElement="Flow_charge_to_ship">
+      <bpmndi:BPMNEdge id="flow_orderToHandOver_di" bpmnElement="flow_orderToHandOver">
         <di:waypoint x="900" y="250" />
         <di:waypoint x="950" y="250" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_ship_to_end_di" bpmnElement="Flow_ship_to_end">
+      <bpmndi:BPMNEdge id="flow_handOverToEnd_di" bpmnElement="flow_handOverToEnd">
         <di:waypoint x="1050" y="250" />
         <di:waypoint x="1102" y="250" />
       </bpmndi:BPMNEdge>

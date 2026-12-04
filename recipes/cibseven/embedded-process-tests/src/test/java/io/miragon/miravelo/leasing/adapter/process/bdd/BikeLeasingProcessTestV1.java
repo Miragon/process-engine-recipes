@@ -31,15 +31,18 @@ class BikeLeasingProcessTestV1
                 .and().the_dealer_confirms_bike_orders_as("ORDER-1");
 
         when().the_application_is_submitted()
+                .and().the_process_picks_up_the_application()
                 .and().the_application_is_approved_automatically()
                 .and().the_contract_is_prepared()
+                .and().the_process_continues_after_the_contract()
                 .and().the_bike_is_ordered()
                 .and().the_bike_is_handed_over();
 
-        then().process_is_finished("EndEvent_leasingActive")
+        then().process_is_finished("endEvent_leasingActive")
                 .and().process_has_passed(
-                        "Task_AutoApprove", "Task_PrepareContract", "Task_OrderBike", "Task_HandOver")
-                .and().process_has_not_passed("Task_ApproveApplication")
+                        "serviceTask_autoApprove", "userTask_prepareContract",
+                        "serviceTask_orderBike", "serviceTask_handOver")
+                .and().process_has_not_passed("userTask_approveApplication")
                 .and().the_application_was_approved_automatically()
                 .and().the_bike_of_order_$_was_handed_over("ORDER-1");
     }
@@ -49,19 +52,23 @@ class BikeLeasingProcessTestV1
         given().a_leasing_application_worth(5000)
                 .and().the_dealer_confirms_bike_orders_as("ORDER-1");
 
-        when().the_application_is_submitted();
+        when().the_application_is_submitted()
+                .and().the_process_picks_up_the_application();
 
-        then().process_waits_in("Task_ApproveApplication");
+        then().process_waits_in("userTask_approveApplication");
 
         when().the_manager_approves_the_application()
+                .and().the_process_continues_after_the_approval()
                 .and().the_contract_is_prepared()
+                .and().the_process_continues_after_the_contract()
                 .and().the_bike_is_ordered()
                 .and().the_bike_is_handed_over();
 
-        then().process_is_finished("EndEvent_leasingActive")
+        then().process_is_finished("endEvent_leasingActive")
                 .and().process_has_passed(
-                        "Task_ApproveApplication", "Task_PrepareContract", "Task_OrderBike", "Task_HandOver")
-                .and().process_has_not_passed("Task_AutoApprove", "Task_SendReminder")
+                        "userTask_approveApplication", "userTask_prepareContract",
+                        "serviceTask_orderBike", "serviceTask_handOver")
+                .and().process_has_not_passed("serviceTask_autoApprove", "serviceTask_sendReminder")
                 .and().no_automatic_approval_happened()
                 .and().the_bike_of_order_$_was_handed_over("ORDER-1");
     }
@@ -71,11 +78,12 @@ class BikeLeasingProcessTestV1
         given().a_leasing_application_worth(5000);
 
         when().the_application_is_submitted()
+                .and().the_process_picks_up_the_application()
                 .and().three_days_pass_without_approval()
                 .and().the_reminder_is_sent();
 
-        then().process_has_passed("BoundaryEvent_reminder", "Task_SendReminder", "EndEvent_reminderSent")
-                .and().process_waits_in("Task_ApproveApplication")
+        then().process_has_passed("timerEvent_reminder", "serviceTask_sendReminder", "endEvent_reminderSent")
+                .and().process_waits_in("userTask_approveApplication")
                 .and().the_manager_was_reminded();
     }
 }

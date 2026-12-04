@@ -57,23 +57,25 @@ class BikeLeasingProcessTestV1 {
     @Test
     void lowContractValueIsApprovedAutomatically() {
         ProcessInstance leasing = startLeasing(500);
+        execute(job("startEvent_leasingRequestReceived", leasing));
 
-        execute(job("Task_AutoApprove", leasing));
+        execute(job("serviceTask_autoApprove", leasing));
         leasingProcess.prepareContract(applicationId);
-        execute(job("Task_OrderBike", leasing));
-        execute(job("Task_HandOver", leasing));
+        execute(job("userTask_prepareContract", leasing));
+        execute(job("serviceTask_orderBike", leasing));
+        execute(job("serviceTask_handOver", leasing));
 
         assertThat(leasing).isEnded()
                 .hasPassedInOrder(
-                        "StartEvent_leasingRequestReceived",
-                        "Gateway_contractValue",
-                        "Task_AutoApprove",
-                        "Gateway_approvalMerge",
-                        "Task_PrepareContract",
-                        "Task_OrderBike",
-                        "Task_HandOver",
-                        "EndEvent_leasingActive")
-                .hasNotPassed("Task_ApproveApplication");
+                        "startEvent_leasingRequestReceived",
+                        "gateway_contractValue",
+                        "serviceTask_autoApprove",
+                        "gateway_approvalMerge",
+                        "userTask_prepareContract",
+                        "serviceTask_orderBike",
+                        "serviceTask_handOver",
+                        "endEvent_leasingActive")
+                .hasNotPassed("userTask_approveApplication");
         verify(autoApproveApplicationUseCase).autoApprove(applicationId);
         verify(handOverBikeUseCase).handOver(applicationId, "ORDER-1");
     }
@@ -81,25 +83,28 @@ class BikeLeasingProcessTestV1 {
     @Test
     void highContractValueWaitsForTheManager() {
         ProcessInstance leasing = startLeasing(5000);
+        execute(job("startEvent_leasingRequestReceived", leasing));
 
-        assertThat(leasing).isWaitingAt("Task_ApproveApplication");
+        assertThat(leasing).isWaitingAt("userTask_approveApplication");
 
         leasingProcess.approveApplication(applicationId);
+        execute(job("userTask_approveApplication", leasing));
         leasingProcess.prepareContract(applicationId);
-        execute(job("Task_OrderBike", leasing));
-        execute(job("Task_HandOver", leasing));
+        execute(job("userTask_prepareContract", leasing));
+        execute(job("serviceTask_orderBike", leasing));
+        execute(job("serviceTask_handOver", leasing));
 
         assertThat(leasing).isEnded()
                 .hasPassedInOrder(
-                        "StartEvent_leasingRequestReceived",
-                        "Gateway_contractValue",
-                        "Task_ApproveApplication",
-                        "Gateway_approvalMerge",
-                        "Task_PrepareContract",
-                        "Task_OrderBike",
-                        "Task_HandOver",
-                        "EndEvent_leasingActive")
-                .hasNotPassed("Task_AutoApprove", "Task_SendReminder");
+                        "startEvent_leasingRequestReceived",
+                        "gateway_contractValue",
+                        "userTask_approveApplication",
+                        "gateway_approvalMerge",
+                        "userTask_prepareContract",
+                        "serviceTask_orderBike",
+                        "serviceTask_handOver",
+                        "endEvent_leasingActive")
+                .hasNotPassed("serviceTask_autoApprove", "serviceTask_sendReminder");
         verifyNoInteractions(autoApproveApplicationUseCase);
         verify(handOverBikeUseCase).handOver(applicationId, "ORDER-1");
     }
@@ -107,13 +112,14 @@ class BikeLeasingProcessTestV1 {
     @Test
     void silentManagerIsRemindedAfterThreeDays() {
         ProcessInstance leasing = startLeasing(5000);
+        execute(job("startEvent_leasingRequestReceived", leasing));
 
-        execute(job("BoundaryEvent_reminder", leasing));
-        execute(job("Task_SendReminder", leasing));
+        execute(job("timerEvent_reminder", leasing));
+        execute(job("serviceTask_sendReminder", leasing));
 
         assertThat(leasing)
-                .hasPassedInOrder("BoundaryEvent_reminder", "Task_SendReminder", "EndEvent_reminderSent")
-                .isWaitingAt("Task_ApproveApplication");
+                .hasPassedInOrder("timerEvent_reminder", "serviceTask_sendReminder", "endEvent_reminderSent")
+                .isWaitingAt("userTask_approveApplication");
         verify(sendApprovalReminderUseCase).sendReminder(applicationId);
     }
 

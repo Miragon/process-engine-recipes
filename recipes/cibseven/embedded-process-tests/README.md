@@ -24,13 +24,13 @@ The process [`bike-leasing.bpmn`](src/main/resources/bpmn/bike-leasing.bpmn) is 
 
 As in the [process-engine-blueprints](https://github.com/Miragon/process-engine-blueprints), each [delegate](src/main/java/io/miragon/miravelo/leasing/adapter/inbound/cibseven) calls one use case, and [`LeasingProcessAdapter`](src/main/java/io/miragon/miravelo/leasing/adapter/outbound/cibseven/LeasingProcessAdapter.java) starts the process and completes the user tasks.
 
-The tests mock only the use cases. The service tasks are `asyncBefore` and the job executor is off, so each test runs the jobs itself and the real delegates execute. The tests sit in two packages under [`src/test/.../adapter/process`](src/test/java/io/miragon/miravelo/leasing/adapter/process):
+The tests mock only the use cases. The model sets a save point wherever Camunda recommends one: `asyncBefore` on the start event and the service tasks, `asyncAfter` on the user tasks. The job executor is off, so each test runs every job itself, in the order the process reaches it, and the real delegates execute. The tests sit in two packages under [`src/test/.../adapter/process`](src/test/java/io/miragon/miravelo/leasing/adapter/process):
 
 | | [`plain`](src/test/java/io/miragon/miravelo/leasing/adapter/process/plain) | [`bdd`](src/test/java/io/miragon/miravelo/leasing/adapter/process/bdd) |
 | --- | --- | --- |
 | Engine | `@SpringBootTest` with the embedded engine | in-memory engine from `cibseven-bpm-junit5`, no Spring |
 | Delegates | Spring beans, use cases as `@MockitoBean` | registered with `Mocks.register(...)` |
-| Steps | `execute(job("Task_OrderBike", leasing))` | `the_bike_is_ordered()` in [`BikeLeasingStages`](src/test/java/io/miragon/miravelo/leasing/adapter/process/bdd/BikeLeasingStages.java) |
+| Steps | `execute(job("serviceTask_orderBike", leasing))` | `the_bike_is_ordered()` in [`BikeLeasingStages`](src/test/java/io/miragon/miravelo/leasing/adapter/process/bdd/BikeLeasingStages.java) |
 | Checks | CIB seven Assert: `hasPassedInOrder`, `isWaitingAt` | `ProcessStage` of `cibseven-bpm-jgiven` plus domain steps |
 
 Each package holds `BikeLeasingProcessTestV1` and `BikeLeasingProcessTestV2` with the same three scenarios: automatic approval, manager approval and the reminder. V1 names elements by string id. V2 takes them from the [Process API](src/main/java/io/miragon/miravelo/leasing/adapter/process) that bpmn-to-code generates from the model, and describes the expected path as a walk along it with `PathWalk`. A renamed element then breaks the build, not the test run.
@@ -45,7 +45,7 @@ Then open `target/jgiven-reports/html/index.html` for the scenarios and `target/
 
 ## Taste test
 
-The build runs twelve process tests in four classes. Each checks the path, where the process waits, and what the delegates passed to the use cases, such as the `orderId` that `OrderBikeDelegate` writes and `HandOverBikeDelegate` reads. Change the condition of `Flow_value_to_manager` in `bike-leasing.bpmn` and all four classes fail.
+The build runs twelve process tests in four classes. Each checks the path, where the process waits, and what the delegates passed to the use cases, such as the `orderId` that `OrderBikeDelegate` writes and `HandOverBikeDelegate` reads. Change the condition of `flow_valueToManager` in `bike-leasing.bpmn` and all four classes fail.
 
 Twelve unit tests check the pieces without an engine, in short given, when and then blocks: one per [delegate](src/test/java/io/miragon/miravelo/leasing/adapter/inbound/cibseven) against a mocked `DelegateExecution`, [`LeasingProcessAdapterTest`](src/test/java/io/miragon/miravelo/leasing/adapter/outbound/cibseven/LeasingProcessAdapterTest.java) against a mocked `RuntimeService` and `TaskService`, and one per [service](src/test/java/io/miragon/miravelo/leasing/application/service).
 
@@ -67,7 +67,7 @@ Both styles also need the Surefire `**/*TestV*.java` include, or rename the clas
 
 - **Surefire runs only `*Test` classes by default.** An explicit include replaces that default, so `pom.xml` lists both `**/*Test.java` and `**/*TestV*.java`.
 - **Give every in-memory engine its own database.** `InMemoryProcessEngine` uses a random H2 name. With a fixed one, the second JGiven class in the same JVM fails with `Table "ACT_HI_PROCINST" already exists`.
-- **Scope job queries to the instance.** The Spring engine lives across test classes. `job("Task_OrderBike", leasing)` finds only this instance's job.
+- **Scope job queries to the instance.** The Spring engine lives across test classes. `job("serviceTask_orderBike", leasing)` finds only this instance's job.
 - **Hand the engine to JGiven in a field initializer.** In `@BeforeEach` it comes too late and the stages fail with "The field camunda is required".
 - **`Mockito.when` clashes with JGiven's `when()`.** Call it qualified inside a stage, and call `Mocks.reset()` after each JGiven test.
 - **Nothing in `main` calls the process port.** In your service, a REST controller or message listener does; here the tests do.
