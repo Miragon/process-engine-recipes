@@ -39,29 +39,29 @@ public final class BikeLeasingProcessProcessApi {
       return EventBikeDelivered.INSTANCE;
     }
 
+    public static ServiceTaskCheckCredit serviceTaskCheckCredit() {
+      return ServiceTaskCheckCredit.INSTANCE;
+    }
+
     public static StartEventApplicationSubmitted startEventApplicationSubmitted() {
       return StartEventApplicationSubmitted.INSTANCE;
     }
 
-    public static TaskApproveApplication taskApproveApplication() {
-      return TaskApproveApplication.INSTANCE;
-    }
-
-    public static TaskCheckCredit taskCheckCredit() {
-      return TaskCheckCredit.INSTANCE;
+    public static UserTaskApproveApplication userTaskApproveApplication() {
+      return UserTaskApproveApplication.INSTANCE;
     }
 
     public static List<FlowNode> all() {
       return List.of(
           EndEventLeasingActive.INSTANCE,
           EventBikeDelivered.INSTANCE,
+          ServiceTaskCheckCredit.INSTANCE,
           StartEventApplicationSubmitted.INSTANCE,
-          TaskApproveApplication.INSTANCE,
-          TaskCheckCredit.INSTANCE);
+          UserTaskApproveApplication.INSTANCE);
     }
 
     public static final class EndEventLeasingActive extends AbstractFlowNode implements Event {
-      public static final String ELEMENT_ID = "EndEvent_leasingActive";
+      public static final String ELEMENT_ID = "endEvent_leasingActive";
 
       public static final EndEventLeasingActive INSTANCE = new EndEventLeasingActive();
 
@@ -76,7 +76,7 @@ public final class BikeLeasingProcessProcessApi {
     }
 
     public static final class EventBikeDelivered extends AbstractFlowNode implements HasSuccessors<EventBikeDelivered.Next>, Event, HasMessage {
-      public static final String ELEMENT_ID = "Event_BikeDelivered";
+      public static final String ELEMENT_ID = "event_bikeDelivered";
 
       public static final EventBikeDelivered INSTANCE = new EventBikeDelivered();
 
@@ -101,13 +101,39 @@ public final class BikeLeasingProcessProcessApi {
 
       public static final class Next {
         public SequenceFlows<EndEventLeasingActive> endEventLeasingActive() {
-          return SequenceFlows.single(new ElementId("Flow_toLeasingActive"), EndEventLeasingActive.INSTANCE);
+          return SequenceFlows.single(new ElementId("flow_toLeasingActive"), EndEventLeasingActive.INSTANCE);
+        }
+      }
+    }
+
+    public static final class ServiceTaskCheckCredit extends AbstractFlowNode implements HasSuccessors<ServiceTaskCheckCredit.Next>, HasJobType {
+      public static final String ELEMENT_ID = "serviceTask_checkCredit";
+
+      public static final ServiceTaskCheckCredit INSTANCE = new ServiceTaskCheckCredit();
+
+      private ServiceTaskCheckCredit() {
+        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Check credit");
+      }
+
+      @Override
+      public String getJobType() {
+        return ServiceTasks.CHECK_CREDIT_DELEGATE;
+      }
+
+      @Override
+      public Next getNext() {
+        return new Next();
+      }
+
+      public static final class Next {
+        public SequenceFlows<UserTaskApproveApplication> userTaskApproveApplication() {
+          return SequenceFlows.single(new ElementId("flow_toApproveApplication"), UserTaskApproveApplication.INSTANCE);
         }
       }
     }
 
     public static final class StartEventApplicationSubmitted extends AbstractFlowNode implements HasSuccessors<StartEventApplicationSubmitted.Next>, Event {
-      public static final String ELEMENT_ID = "StartEvent_applicationSubmitted";
+      public static final String ELEMENT_ID = "startEvent_applicationSubmitted";
 
       public static final StartEventApplicationSubmitted INSTANCE = new StartEventApplicationSubmitted();
 
@@ -126,18 +152,18 @@ public final class BikeLeasingProcessProcessApi {
       }
 
       public static final class Next {
-        public SequenceFlows<TaskCheckCredit> taskCheckCredit() {
-          return SequenceFlows.single(new ElementId("Flow_toCheckCredit"), TaskCheckCredit.INSTANCE);
+        public SequenceFlows<ServiceTaskCheckCredit> serviceTaskCheckCredit() {
+          return SequenceFlows.single(new ElementId("flow_toCheckCredit"), ServiceTaskCheckCredit.INSTANCE);
         }
       }
     }
 
-    public static final class TaskApproveApplication extends AbstractFlowNode implements HasSuccessors<TaskApproveApplication.Next> {
-      public static final String ELEMENT_ID = "Task_ApproveApplication";
+    public static final class UserTaskApproveApplication extends AbstractFlowNode implements HasSuccessors<UserTaskApproveApplication.Next> {
+      public static final String ELEMENT_ID = "userTask_approveApplication";
 
-      public static final TaskApproveApplication INSTANCE = new TaskApproveApplication();
+      public static final UserTaskApproveApplication INSTANCE = new UserTaskApproveApplication();
 
-      private TaskApproveApplication() {
+      private UserTaskApproveApplication() {
         super(new ElementId(ELEMENT_ID), BpmnElementType.USER_TASK, "Approve application");
       }
 
@@ -148,33 +174,7 @@ public final class BikeLeasingProcessProcessApi {
 
       public static final class Next {
         public SequenceFlows<EventBikeDelivered> eventBikeDelivered() {
-          return SequenceFlows.single(new ElementId("Flow_toBikeDelivered"), EventBikeDelivered.INSTANCE);
-        }
-      }
-    }
-
-    public static final class TaskCheckCredit extends AbstractFlowNode implements HasSuccessors<TaskCheckCredit.Next>, HasJobType {
-      public static final String ELEMENT_ID = "Task_CheckCredit";
-
-      public static final TaskCheckCredit INSTANCE = new TaskCheckCredit();
-
-      private TaskCheckCredit() {
-        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Check credit");
-      }
-
-      @Override
-      public String getJobType() {
-        return ServiceTasks.CHECK_CREDIT_DELEGATE;
-      }
-
-      @Override
-      public Next getNext() {
-        return new Next();
-      }
-
-      public static final class Next {
-        public SequenceFlows<TaskApproveApplication> taskApproveApplication() {
-          return SequenceFlows.single(new ElementId("Flow_toApproveApplication"), TaskApproveApplication.INSTANCE);
+          return SequenceFlows.single(new ElementId("flow_toBikeDelivered"), EventBikeDelivered.INSTANCE);
         }
       }
     }

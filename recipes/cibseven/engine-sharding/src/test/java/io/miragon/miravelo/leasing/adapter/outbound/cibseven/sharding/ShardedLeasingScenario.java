@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import io.miragon.miravelo.leasing.application.domain.Region;
+import io.miragon.miravelo.leasing.application.domain.StepNotOpenException;
 import io.miragon.miravelo.leasing.application.port.inbound.ApproveApplicationUseCase;
 import io.miragon.miravelo.leasing.application.port.inbound.ConfirmBikeDeliveryUseCase;
 import io.miragon.miravelo.leasing.application.port.inbound.SubmitApplicationUseCase;
@@ -29,6 +30,9 @@ import org.springframework.test.context.DynamicPropertySource;
 })
 @DirtiesContext
 abstract class ShardedLeasingScenario {
+
+    static final int SAVE_POINT_JOBS_PER_APPLICATION = 3;
+    static final Duration JOB_EXECUTOR_TIMEOUT = Duration.ofSeconds(30);
 
     @Autowired
     SubmitApplicationUseCase submitApplication;
@@ -57,15 +61,15 @@ abstract class ShardedLeasingScenario {
         }
 
         applicationOfRegion.forEach((region, applicationId) -> {
-            ShardLocation shard = shardOfRegion().get(region);
-            await().atMost(Duration.ofSeconds(30)).until(() -> shard.successfulJobs(applicationId) == 1);
-            approveApplication.approve(applicationId);
-            confirmBikeDelivery.confirmDelivery(applicationId);
+            approveOnceOpen(applicationId);
+            confirmDeliveryOnceOpen(applicationId);
         });
 
         applicationOfRegion.forEach((region, applicationId) -> {
             ShardLocation owningShard = shardOfRegion().get(region);
             assertThat(owningShard.finishedInstances(applicationId)).as("finished on %s", owningShard).isEqualTo(1);
+            assertThat(owningShard.successfulJobs(applicationId)).as("successful jobs on %s", owningShard)
+                    .isEqualTo(SAVE_POINT_JOBS_PER_APPLICATION);
             shardOfRegion().values().stream()
                     .filter(shard -> !shard.equals(owningShard))
                     .forEach(otherShard -> assertThat(otherShard.instances(applicationId)).as("absent from %s", otherShard).isZero());
@@ -93,5 +97,15 @@ abstract class ShardedLeasingScenario {
         assertThat(new ShardLocation("miravelo", "public")
                 .count("select count(*) from information_schema.tables where table_name = 'leasing_application'"))
                 .isEqualTo(1);
+    }
+
+    void approveOnceOpen(String applicationId) {
+        await().atMost(JOB_EXECUTOR_TIMEOUT).ignoreException(StepNotOpenException.class)
+                .untilAsserted(() -> approveApplication.approve(applicationId));
+    }
+
+    void confirmDeliveryOnceOpen(String applicationId) {
+        await().atMost(JOB_EXECUTOR_TIMEOUT).ignoreException(StepNotOpenException.class)
+                .untilAsserted(() -> confirmBikeDelivery.confirmDelivery(applicationId));
     }
 }

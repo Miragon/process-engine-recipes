@@ -68,7 +68,7 @@ The price is the same at every level above the first: no transaction and no quer
 
 ### This recipe in detail
 
-The scenario is the MiraVelo bike leasing. A customer submits a leasing application in a region (`NORTH`, `SOUTH`, `WEST`). The process [`bike-leasing.bpmn`](src/main/resources/bpmn/bike-leasing.bpmn) checks the credit in an async service task, waits for the approval user task and then for the message `BikeDelivered`. That covers the three ways a call has to reach the right engine: a job, a task and a message.
+The scenario is the MiraVelo bike leasing. A customer submits a leasing application in a region (`NORTH`, `SOUTH`, `WEST`). The process [`bike-leasing.bpmn`](src/main/resources/bpmn/bike-leasing.bpmn) checks the credit in an async service task, waits for the approval user task and then for the message `bikeDelivered`. That covers the three ways a call has to reach the right engine: a job, a task and a message. Save points on the start event and after the approval add two more jobs, so every step after a call runs on the job executor of the owning shard.
 
 **The region is the shard key.** The application stores its region with the business data in a central database. Every later call loads the application, reads the region and maps it to a shard. No shard id is stored, and the business key stays the plain application id.
 
@@ -193,7 +193,7 @@ curl -X POST localhost:8080/applications/<id>/approval
 curl -X POST localhost:8080/applications/<id>/delivery
 ```
 
-The approval task exists once the async credit check has run, about a second after the submit. Until then, and for a step that is already done, the API answers `409`; an unknown id gets `404`.
+The approval task exists once the async credit check has run, about a second after the submit, and the delivery is open shortly after the approval, once its save-point job has run. Until then, and for a step that is already done, the API answers `409`; an unknown id gets `404`.
 
 To see the rows, open `docker compose -f stack/docker-compose.yml exec postgres psql -U miravelo -d <database>` and query `act_hi_procinst`:
 
@@ -210,10 +210,10 @@ All profiles share the business database `miravelo`. After switching profiles, a
 `./mvnw -B verify` starts one PostgreSQL container with `stack/postgres/init.sql` and runs [`ShardedLeasingScenario`](src/test/java/io/miragon/miravelo/leasing/adapter/outbound/cibseven/sharding/ShardedLeasingScenario.java) once per profile: [`ShardSchemasTest`](src/test/java/io/miragon/miravelo/leasing/adapter/outbound/cibseven/sharding/ShardSchemasTest.java), [`ShardDatabasesTest`](src/test/java/io/miragon/miravelo/leasing/adapter/outbound/cibseven/sharding/ShardDatabasesTest.java) and [`EngineDatabaseTest`](src/test/java/io/miragon/miravelo/leasing/adapter/outbound/cibseven/sharding/EngineDatabaseTest.java). The tests check the tables with plain SQL, schema-qualified, and do not trust the engine's view:
 
 - **One process per shard, end to end.** One application per region goes through submit, the async credit check, approval and the delivery message through the use cases. Afterwards its instance is finished in the owning shard and absent from every other shard.
-- **A job runs on every shard.** Each shard's `act_hi_job_log` has a successful job for its application, and `act_ru_job` is empty. Every engine has its own active job executor, so no shard silently falls back to the starter's. The test never runs a job by hand.
+- **Jobs run on every shard.** Each shard's `act_hi_job_log` has three successful jobs for its application (start event, credit check, after the approval), and `act_ru_job` is empty. Every engine has its own active job executor, so no shard silently falls back to the starter's. The test never runs a job by hand.
 - **Every shard has its own deployment.** `act_re_procdef` of each shard contains `bikeLeasingProcess`.
 - **Nothing leaks.** The database `miravelo` has no engine tables, and the `public` schema of `engines` has none either. With `engine-db`, the engine database has no business table.
-- **The wrong shard does not know the instance.** While a southern application waits for `BikeDelivered`, correlating the message on `north` fails with `MismatchingMessageCorrelationException`; the same message on `south` completes it.
+- **The wrong shard does not know the instance.** While a southern application waits for `bikeDelivered`, correlating the message on `north` fails with `MismatchingMessageCorrelationException`; the same message on `south` completes it.
 
 Unit tests without an engine cover the router, the adapter, the delegate and the use case services. With the image already pulled, the build takes about 15 seconds.
 

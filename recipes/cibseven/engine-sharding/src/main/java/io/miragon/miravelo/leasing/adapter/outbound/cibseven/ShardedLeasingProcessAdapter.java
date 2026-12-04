@@ -32,7 +32,7 @@ public class ShardedLeasingProcessAdapter implements LeasingProcess {
         ProcessEngine engine = shardRouter.engineFor(region);
         Task task = engine.getTaskService().createTaskQuery()
                 .processInstanceBusinessKey(applicationId)
-                .taskDefinitionKey(FlowNodes.TaskApproveApplication.ELEMENT_ID)
+                .taskDefinitionKey(FlowNodes.UserTaskApproveApplication.ELEMENT_ID)
                 .singleResult();
         if (task == null) {
             throw new StepNotOpenException("approval", applicationId);

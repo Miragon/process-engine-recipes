@@ -39,7 +39,7 @@ class ShardedLeasingProcessAdapterTest {
         when(southEngine.getTaskService()).thenReturn(taskService);
         when(taskService.createTaskQuery()).thenReturn(taskQuery);
         when(runtimeService.createExecutionQuery()).thenReturn(executionQuery);
-        when(runtimeService.createMessageCorrelation("BikeDelivered")).thenReturn(correlation);
+        when(runtimeService.createMessageCorrelation("bikeDelivered")).thenReturn(correlation);
     }
 
     @Test
@@ -58,7 +58,7 @@ class ShardedLeasingProcessAdapterTest {
         underTest.approveApplication("APP-1", Region.SOUTH);
 
         verify(taskQuery).processInstanceBusinessKey("APP-1");
-        verify(taskQuery).taskDefinitionKey("Task_ApproveApplication");
+        verify(taskQuery).taskDefinitionKey("userTask_approveApplication");
         verify(taskService).complete("task-1");
     }
 
@@ -80,7 +80,7 @@ class ShardedLeasingProcessAdapterTest {
         underTest.confirmBikeDelivery("APP-1", Region.SOUTH);
 
         verify(executionQuery).processInstanceBusinessKey("APP-1");
-        verify(executionQuery).messageEventSubscriptionName("BikeDelivered");
+        verify(executionQuery).messageEventSubscriptionName("bikeDelivered");
         verify(correlation).processInstanceBusinessKey("APP-1");
         verify(correlation).correlate();
     }

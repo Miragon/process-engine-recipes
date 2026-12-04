@@ -67,7 +67,7 @@ for profile in engine-db shard-schemas shard-databases; do
     id=$(curl -fs -H 'Content-Type: application/json' \
       -d "{\"customerName\":\"E2E\",\"region\":\"${region^^}\"}" localhost:8080/applications)
     retry curl -fs -o /dev/null -X POST "localhost:8080/applications/$id/approval"
-    curl -fs -o /dev/null -X POST "localhost:8080/applications/$id/delivery"
+    retry curl -fs -o /dev/null -X POST "localhost:8080/applications/$id/delivery"
     expect_status 409 "localhost:8080/applications/$id/delivery"
 
     read -r owner_db owner_schema <<< "$(location_of "$profile" "$region")"
