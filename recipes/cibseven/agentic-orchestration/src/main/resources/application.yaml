@@ -2,7 +2,7 @@ spring:
   datasource:
     url: jdbc:h2:mem:damage-report;DB_CLOSE_DELAY=-1
 
-# Without a profile, the own delegate asks FakeNextStepAdvisor. With the profile openai or anthropic it asks that API.
+# Without a profile, the own delegate asks FakeDamageTriage. With the profile openai or anthropic it asks that API.
 # The AI Agent connector always calls the OpenAI-compatible API in llm.openai.
 llm:
   openai:
