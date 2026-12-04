@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="definitions_damageReportOwnDelegate" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
   <bpmn:process id="damageReportDelegate" name="Damage report (own delegate)" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:startEvent id="startEvent_damageReported" name="Damage reported">
+    <bpmn:startEvent id="startEvent_damageReported" name="Damage reported" camunda:asyncBefore="true">
       <bpmn:extensionElements>
         <camunda:formData>
           <camunda:formField id="contractId" type="string" label="Leasing contract" />
@@ -10,7 +10,7 @@
       </bpmn:extensionElements>
       <bpmn:outgoing>flow_damageReportedToLookUpContract</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:serviceTask id="serviceTask_lookUpContract" name="Look up contract" camunda:delegateExpression="${lookUpContractDelegate}">
+    <bpmn:serviceTask id="serviceTask_lookUpContract" name="Look up contract" camunda:delegateExpression="${lookUpContractDelegate}" camunda:asyncBefore="true">
       <bpmn:incoming>flow_damageReportedToLookUpContract</bpmn:incoming>
       <bpmn:outgoing>flow_lookUpContractToTriageDamage</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -47,7 +47,7 @@
     <bpmn:sequenceFlow id="flow_orderReplacementBike" name="replacement bike" sourceRef="gateway_remedy" targetRef="serviceTask_orderReplacementBike">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${remedy == 'REPLACEMENT_BIKE'}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:userTask id="userTask_assessDamage" name="Assess damage">
+    <bpmn:userTask id="userTask_assessDamage" name="Assess damage" camunda:asyncAfter="true">
       <bpmn:documentation>The service team decides how to handle the damage.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:formData>
