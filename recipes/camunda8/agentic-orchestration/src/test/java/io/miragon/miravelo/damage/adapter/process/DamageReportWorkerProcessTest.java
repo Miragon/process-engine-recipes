@@ -10,7 +10,7 @@ import java.util.Map;
 import static io.camunda.process.test.api.CamundaAssert.assertThat;
 
 /**
- * Runs the worker route with {@code FakeDamageTriage}, the triage of the default profile: the process is tested
+ * Runs the worker route with {@code FakeDamageTriage}, the triage of the profile {@code fake}: the process is tested
  * without a model. The LLM adapters have tests of their own.
  */
 @ProcessTest

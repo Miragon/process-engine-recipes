@@ -18,7 +18,7 @@ import static com.github.tomakehurst.wiremock.stubbing.Scenario.STARTED;
 /**
  * Plays an OpenAI-compatible chat completions API for the AI Agent connector: each request gets the next scripted
  * answer as server-sent events, because the connector streams. As an initializer it points
- * {@code llm.openai.base-url} of the application at itself.
+ * {@code llm.ollama.base-url} of the application at itself.
  */
 final class FakeLlm implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
@@ -28,7 +28,7 @@ final class FakeLlm implements ApplicationContextInitializer<ConfigurableApplica
 
     @Override
     public void initialize(ConfigurableApplicationContext context) {
-        TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context, "llm.openai.base-url=" + SERVER.baseUrl() + "/v1");
+        TestPropertySourceUtils.addInlinedPropertiesToEnvironment(context, "llm.ollama.base-url=" + SERVER.baseUrl() + "/v1");
     }
 
     static void answersInOrder(Answer... answers) {
