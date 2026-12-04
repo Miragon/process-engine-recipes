@@ -1,35 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_0fr9mxs" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="cockpit-oauth-process" isExecutable="true" camunda:historyTimeToLive="180">
-    <bpmn:startEvent id="StartEvent_1">
-      <bpmn:outgoing>SequenceFlow_1fp17al</bpmn:outgoing>
+    <bpmn:startEvent id="startEvent_helloRequested" name="Hello requested" camunda:asyncBefore="true">
+      <bpmn:outgoing>flow_toSayHelloToDemo</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:sequenceFlow id="SequenceFlow_1fp17al" sourceRef="StartEvent_1" targetRef="say-hello" />
-    <bpmn:endEvent id="EndEvent_0x6ir2l">
-      <bpmn:incoming>SequenceFlow_16gzt2m</bpmn:incoming>
+    <bpmn:sequenceFlow id="flow_toSayHelloToDemo" sourceRef="startEvent_helloRequested" targetRef="userTask_sayHelloToDemo" />
+    <bpmn:endEvent id="endEvent_demoGreeted" name="Demo greeted">
+      <bpmn:incoming>flow_toDemoGreeted</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:sequenceFlow id="SequenceFlow_16gzt2m" sourceRef="say-hello" targetRef="EndEvent_0x6ir2l" />
-    <bpmn:userTask id="say-hello" name="Say hello to&#10;demo" camunda:candidateUsers="demo">
-      <bpmn:incoming>SequenceFlow_1fp17al</bpmn:incoming>
-      <bpmn:outgoing>SequenceFlow_16gzt2m</bpmn:outgoing>
+    <bpmn:sequenceFlow id="flow_toDemoGreeted" sourceRef="userTask_sayHelloToDemo" targetRef="endEvent_demoGreeted" />
+    <bpmn:userTask id="userTask_sayHelloToDemo" name="Say hello to&#10;demo" camunda:asyncAfter="true" camunda:candidateUsers="demo">
+      <bpmn:incoming>flow_toSayHelloToDemo</bpmn:incoming>
+      <bpmn:outgoing>flow_toDemoGreeted</bpmn:outgoing>
     </bpmn:userTask>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="cockpit-oauth-process">
-      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+      <bpmndi:BPMNShape id="startEvent_helloRequested_di" bpmnElement="startEvent_helloRequested">
         <dc:Bounds x="179" y="99" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="159" y="142" width="77" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="EndEvent_0x6ir2l_di" bpmnElement="EndEvent_0x6ir2l">
+      <bpmndi:BPMNShape id="endEvent_demoGreeted_di" bpmnElement="endEvent_demoGreeted">
         <dc:Bounds x="432" y="99" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="416" y="142" width="68" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="UserTask_08mft2c_di" bpmnElement="say-hello">
+      <bpmndi:BPMNShape id="userTask_sayHelloToDemo_di" bpmnElement="userTask_sayHelloToDemo">
         <dc:Bounds x="270" y="77" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="SequenceFlow_1fp17al_di" bpmnElement="SequenceFlow_1fp17al">
+      <bpmndi:BPMNEdge id="flow_toSayHelloToDemo_di" bpmnElement="flow_toSayHelloToDemo">
         <di:waypoint x="215" y="117" />
         <di:waypoint x="270" y="117" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="SequenceFlow_16gzt2m_di" bpmnElement="SequenceFlow_16gzt2m">
+      <bpmndi:BPMNEdge id="flow_toDemoGreeted_di" bpmnElement="flow_toDemoGreeted">
         <di:waypoint x="370" y="117" />
         <di:waypoint x="432" y="117" />
       </bpmndi:BPMNEdge>
