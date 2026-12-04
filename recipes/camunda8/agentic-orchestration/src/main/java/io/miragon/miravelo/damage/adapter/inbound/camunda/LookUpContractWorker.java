@@ -16,7 +16,7 @@ public class LookUpContractWorker {
         this.contractService = contractService;
     }
 
-    @JobWorker(type = "look-up-contract")
+    @JobWorker(type = "lookUpContract")
     public Map<String, Object> lookUpContract(@Variable String contractId) {
         return Map.of("coverage", contractService.lookUpCoverage(contractId));
     }

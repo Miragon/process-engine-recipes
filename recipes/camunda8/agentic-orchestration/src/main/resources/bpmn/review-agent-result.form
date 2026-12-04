@@ -1,0 +1,23 @@
+{
+  "id": "review-agent-result",
+  "type": "default",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "schemaVersion": 18,
+  "components": [
+    {
+      "id": "field_damageReport",
+      "key": "damageReport",
+      "label": "What the customer reports",
+      "type": "textarea",
+      "readonly": true
+    },
+    {
+      "id": "field_resolution",
+      "key": "resolution",
+      "label": "How the case is handled",
+      "type": "textarea",
+      "validate": { "required": true }
+    }
+  ]
+}

@@ -6,7 +6,7 @@
     </bpmn:startEvent>
     <bpmn:serviceTask id="serviceTask_lookUpContract" name="Look up contract">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="look-up-contract" />
+        <zeebe:taskDefinition type="lookUpContract" />
       </bpmn:extensionElements>
       <bpmn:incoming>flow_damageReportedToLookUpContract</bpmn:incoming>
       <bpmn:outgoing>flow_lookUpContractToTriageDamage</bpmn:outgoing>
@@ -14,7 +14,7 @@
     <bpmn:serviceTask id="serviceTask_triageDamage" name="Triage damage">
       <bpmn:documentation>The worker asks the triage for the remedy and writes it to remedy.</bpmn:documentation>
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="triage-damage" />
+        <zeebe:taskDefinition type="triageDamage" />
       </bpmn:extensionElements>
       <bpmn:incoming>flow_lookUpContractToTriageDamage</bpmn:incoming>
       <bpmn:outgoing>flow_triageDamageToRemedy</bpmn:outgoing>
@@ -28,10 +28,10 @@
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="serviceTask_bookRepair" name="Book repair">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="book-repair" />
         <zeebe:ioMapping>
           <zeebe:input source="=damageReport" target="damageSummary" />
         </zeebe:ioMapping>
+        <zeebe:taskDefinition type="bookRepair" />
       </bpmn:extensionElements>
       <bpmn:incoming>flow_bookRepair</bpmn:incoming>
       <bpmn:outgoing>flow_bookRepairToRemedyJoin</bpmn:outgoing>
@@ -42,7 +42,7 @@
     </bpmn:sequenceFlow>
     <bpmn:serviceTask id="serviceTask_orderReplacementBike" name="Order replacement bike">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="order-replacement-bike" />
+        <zeebe:taskDefinition type="orderReplacementBike" />
       </bpmn:extensionElements>
       <bpmn:incoming>flow_orderReplacementBike</bpmn:incoming>
       <bpmn:outgoing>flow_orderReplacementBikeToRemedyJoin</bpmn:outgoing>

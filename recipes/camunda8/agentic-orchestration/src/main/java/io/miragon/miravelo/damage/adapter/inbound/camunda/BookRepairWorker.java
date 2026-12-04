@@ -16,7 +16,7 @@ public class BookRepairWorker {
         this.repairService = repairService;
     }
 
-    @JobWorker(type = "book-repair")
+    @JobWorker(type = "bookRepair")
     public Map<String, Object> bookRepair(@Variable String contractId, @Variable String damageSummary) {
         return Map.of("repairOrderId", repairService.bookRepair(contractId, damageSummary));
     }

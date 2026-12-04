@@ -16,7 +16,7 @@ public class OrderReplacementBikeWorker {
         this.replacementBikeService = replacementBikeService;
     }
 
-    @JobWorker(type = "order-replacement-bike")
+    @JobWorker(type = "orderReplacementBike")
     public Map<String, Object> orderReplacementBike(@Variable String contractId) {
         return Map.of("replacementOrderId", replacementBikeService.orderReplacementBike(contractId));
     }

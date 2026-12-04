@@ -40,37 +40,37 @@
       </bpmn:extensionElements>
       <bpmn:incoming>flow_damageReportedToHandleDamageReport</bpmn:incoming>
       <bpmn:outgoing>flow_handleDamageReportToAgentHandledCase</bpmn:outgoing>
-      <bpmn:serviceTask id="lookUpContract" name="Look up contract">
+      <bpmn:serviceTask id="serviceTask_lookUpContract" name="Look up contract">
         <bpmn:documentation>Returns what the leasing contract covers. Call it before you book a repair or order a replacement bike.</bpmn:documentation>
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="look-up-contract" />
           <zeebe:ioMapping>
             <zeebe:output source="=coverage" target="toolCallResult" />
           </zeebe:ioMapping>
+          <zeebe:taskDefinition type="lookUpContract" />
         </bpmn:extensionElements>
       </bpmn:serviceTask>
-      <bpmn:serviceTask id="bookRepair" name="Book repair">
+      <bpmn:serviceTask id="serviceTask_bookRepair" name="Book repair">
         <bpmn:documentation>Books a repair in the workshop and returns the repair order id. Only when the contract covers the repair and the bike can be repaired.</bpmn:documentation>
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="book-repair" />
           <zeebe:ioMapping>
             <zeebe:input source="=fromAi(toolCall.damageSummary, &#34;What is damaged, in one sentence&#34;)" target="damageSummary" />
             <zeebe:output source="={repairOrderId: repairOrderId}" target="toolCallResult" />
             <zeebe:output source="=repairOrderId" target="repairOrderId" />
           </zeebe:ioMapping>
+          <zeebe:taskDefinition type="bookRepair" />
         </bpmn:extensionElements>
       </bpmn:serviceTask>
-      <bpmn:serviceTask id="orderReplacementBike" name="Order replacement bike">
+      <bpmn:serviceTask id="serviceTask_orderReplacementBike" name="Order replacement bike">
         <bpmn:documentation>Orders a replacement bike and returns the order id. Only when the bike cannot be repaired and the contract covers a replacement.</bpmn:documentation>
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="order-replacement-bike" />
           <zeebe:ioMapping>
             <zeebe:output source="={replacementOrderId: replacementOrderId}" target="toolCallResult" />
             <zeebe:output source="=replacementOrderId" target="replacementOrderId" />
           </zeebe:ioMapping>
+          <zeebe:taskDefinition type="orderReplacementBike" />
         </bpmn:extensionElements>
       </bpmn:serviceTask>
-      <bpmn:userTask id="assessDamage" name="Assess damage">
+      <bpmn:userTask id="userTask_assessDamage" name="Assess damage">
         <bpmn:documentation>Asks a person of the service team how to handle the damage and returns the answer. Use it when the report is unclear or the contract does not cover the damage.</bpmn:documentation>
         <bpmn:extensionElements>
           <zeebe:userTask />
@@ -105,6 +105,7 @@
       <bpmn:extensionElements>
         <zeebe:userTask />
         <zeebe:assignmentDefinition candidateGroups="service-team" />
+        <zeebe:formDefinition formId="review-agent-result" />
       </bpmn:extensionElements>
       <bpmn:incoming>flow_reviewJoinToReviewAgentResult</bpmn:incoming>
       <bpmn:outgoing>flow_reviewAgentResultToDamageReportHandledByPerson</bpmn:outgoing>
@@ -132,18 +133,18 @@
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_subProcess_handleDamageReport" bpmnElement="subProcess_handleDamageReport" isExpanded="true">
-        <dc:Bounds x="176" y="99" width="325" height="357" />
+        <dc:Bounds x="176" y="99" width="485" height="357" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_lookUpContract" bpmnElement="lookUpContract">
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_lookUpContract" bpmnElement="serviceTask_lookUpContract">
         <dc:Bounds x="226" y="144" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_bookRepair" bpmnElement="bookRepair">
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_bookRepair" bpmnElement="serviceTask_bookRepair">
         <dc:Bounds x="386" y="144" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_orderReplacementBike" bpmnElement="orderReplacementBike">
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_orderReplacementBike" bpmnElement="serviceTask_orderReplacementBike">
         <dc:Bounds x="226" y="284" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BPMNShape_assessDamage" bpmnElement="assessDamage">
+      <bpmndi:BPMNShape id="BPMNShape_userTask_assessDamage" bpmnElement="userTask_assessDamage">
         <dc:Bounds x="386" y="284" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_event_agentLimitReached" bpmnElement="event_agentLimitReached">
@@ -153,61 +154,61 @@
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_gateway_agentHandledCase" bpmnElement="gateway_agentHandledCase" isMarkerVisible="true">
-        <dc:Bounds x="561" y="362" width="50" height="50" />
+        <dc:Bounds x="721" y="362" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="542" y="314" width="89" height="42" />
+          <dc:Bounds x="702" y="314" width="89" height="42" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_endEvent_damageReportHandled" bpmnElement="endEvent_damageReportHandled">
-        <dc:Bounds x="941" y="369" width="36" height="36" />
+        <dc:Bounds x="1101" y="369" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="929" y="411" width="61" height="42" />
+          <dc:Bounds x="1089" y="411" width="61" height="42" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_userTask_reviewAgentResult" bpmnElement="userTask_reviewAgentResult">
-        <dc:Bounds x="781" y="497" width="100" height="80" />
+        <dc:Bounds x="941" y="497" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_endEvent_damageReportHandledByPerson" bpmnElement="endEvent_damageReportHandledByPerson">
-        <dc:Bounds x="941" y="519" width="36" height="36" />
+        <dc:Bounds x="1101" y="519" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="918" y="561" width="82" height="56" />
+          <dc:Bounds x="1078" y="561" width="82" height="56" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_gateway_reviewJoin" bpmnElement="gateway_reviewJoin" isMarkerVisible="true">
-        <dc:Bounds x="671" y="512" width="50" height="50" />
+        <dc:Bounds x="831" y="512" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="BPMNEdge_flow_agentLimitReachedToReviewJoin" bpmnElement="flow_agentLimitReachedToReviewJoin">
         <di:waypoint x="351" y="474" />
         <di:waypoint x="351" y="537" />
-        <di:waypoint x="671" y="537" />
+        <di:waypoint x="831" y="537" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="BPMNEdge_flow_handleDamageReportToAgentHandledCase" bpmnElement="flow_handleDamageReportToAgentHandledCase">
-        <di:waypoint x="501" y="387" />
-        <di:waypoint x="561" y="387" />
+        <di:waypoint x="661" y="387" />
+        <di:waypoint x="721" y="387" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="BPMNEdge_flow_agentHandledCase" bpmnElement="flow_agentHandledCase">
-        <di:waypoint x="611" y="387" />
-        <di:waypoint x="941" y="387" />
+        <di:waypoint x="771" y="387" />
+        <di:waypoint x="1101" y="387" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="619" y="391" width="33" height="14" />
+          <dc:Bounds x="779" y="391" width="33" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="BPMNEdge_flow_reviewAgentResultToDamageReportHandledByPerson" bpmnElement="flow_reviewAgentResultToDamageReportHandledByPerson">
-        <di:waypoint x="881" y="537" />
-        <di:waypoint x="941" y="537" />
+        <di:waypoint x="1041" y="537" />
+        <di:waypoint x="1101" y="537" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="BPMNEdge_flow_agentDidNotHandleCase" bpmnElement="flow_agentDidNotHandleCase">
-        <di:waypoint x="586" y="412" />
-        <di:waypoint x="586" y="462" />
-        <di:waypoint x="696" y="462" />
-        <di:waypoint x="696" y="512" />
+        <di:waypoint x="746" y="412" />
+        <di:waypoint x="746" y="462" />
+        <di:waypoint x="856" y="462" />
+        <di:waypoint x="856" y="512" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="594" y="444" width="26" height="14" />
+          <dc:Bounds x="754" y="444" width="26" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="BPMNEdge_flow_reviewJoinToReviewAgentResult" bpmnElement="flow_reviewJoinToReviewAgentResult">
-        <di:waypoint x="721" y="537" />
-        <di:waypoint x="781" y="537" />
+        <di:waypoint x="881" y="537" />
+        <di:waypoint x="941" y="537" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="BPMNEdge_flow_damageReportedToHandleDamageReport" bpmnElement="flow_damageReportedToHandleDamageReport">
         <di:waypoint x="116" y="387" />
