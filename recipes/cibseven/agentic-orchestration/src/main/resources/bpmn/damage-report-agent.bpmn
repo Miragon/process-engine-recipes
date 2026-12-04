@@ -17,8 +17,8 @@
           <camunda:connectorId>cibseven-ai-agent</camunda:connectorId>
           <camunda:inputOutput>
             <camunda:inputParameter name="agentName">Damage report agent</camunda:inputParameter>
-            <camunda:inputParameter name="baseUrl">${environment.getProperty('llm.openai.base-url')}</camunda:inputParameter>
-            <camunda:inputParameter name="model">${environment.getProperty('llm.openai.model')}</camunda:inputParameter>
+            <camunda:inputParameter name="baseUrl">${environment.getProperty('llm.ollama.base-url')}</camunda:inputParameter>
+            <camunda:inputParameter name="model">${environment.getProperty('llm.ollama.model')}</camunda:inputParameter>
             <camunda:inputParameter name="message">Handle the damage report for leasing contract ${contractId}.</camunda:inputParameter>
             <camunda:inputParameter name="contextVariables">damageReport</camunda:inputParameter>
             <camunda:inputParameter name="instruction">Look up the contract first. Book a repair when the contract covers it and the bike can be repaired. Order a replacement bike only when the bike cannot be repaired. Ask the service team when the report is unclear or the contract does not cover the damage, and follow its answer. Then complete the work and summarise what was done in one sentence.</camunda:inputParameter>

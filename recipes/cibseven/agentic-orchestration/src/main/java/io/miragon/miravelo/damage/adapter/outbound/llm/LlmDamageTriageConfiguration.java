@@ -9,18 +9,23 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 /**
- * One {@link LlmDamageTriage} per provider profile; both ask for the answer as JSON schema.
+ * The {@link LlmDamageTriage} of the application: Ollama by default, Claude with the profile {@code anthropic}. The
+ * tests replace both with a fake under the profile {@code fake}. Both models are asked for the answer as JSON schema.
  */
 @Configuration
 public class LlmDamageTriageConfiguration {
 
+    /**
+     * Ollama speaks the OpenAI-compatible API, so the client is LangChain4j's {@code OpenAiChatModel}: the name
+     * stands for the protocol, not for OpenAI as a provider.
+     */
     @Bean
-    @Profile("openai")
-    public DamageTriage openAiDamageTriage(OpenAiProperties openAi) {
+    @Profile("!anthropic & !fake")
+    public DamageTriage ollamaDamageTriage(OllamaProperties ollama) {
         return new LlmDamageTriage(OpenAiChatModel.builder()
-                .baseUrl(openAi.baseUrl())
-                .apiKey(openAi.apiKey())
-                .modelName(openAi.model())
+                .baseUrl(ollama.baseUrl())
+                .apiKey(ollama.apiKey())
+                .modelName(ollama.model())
                 .supportedCapabilities(Capability.RESPONSE_FORMAT_JSON_SCHEMA)
                 .strictJsonSchema(true)
                 .build());
