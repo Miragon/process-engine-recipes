@@ -23,7 +23,7 @@ class RequestPaymentWorker(
 ) {
 
     init {
-        workers.register("order.request-payment", setOf("orderId"), ::requestPayment)
+        workers.register("order.requestPayment", setOf("orderId"), ::requestPayment)
     }
 
     private fun requestPayment(job: ServiceTask): Map<String, Any?> {

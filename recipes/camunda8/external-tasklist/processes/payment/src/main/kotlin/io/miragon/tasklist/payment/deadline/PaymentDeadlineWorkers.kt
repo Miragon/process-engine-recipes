@@ -13,8 +13,8 @@ class PaymentDeadlineWorkers(private val payments: PaymentRepository, workers: S
     private val log = LoggerFactory.getLogger(javaClass)
 
     init {
-        workers.register("payment.send-reminder", setOf("paymentId")) { sendReminder(it.string("paymentId")); emptyMap() }
-        workers.register("payment.mark-overdue", setOf("paymentId")) { markOverdue(it.string("paymentId")) }
+        workers.register("payment.sendReminder", setOf("paymentId")) { sendReminder(it.string("paymentId")); emptyMap() }
+        workers.register("payment.markOverdue", setOf("paymentId")) { markOverdue(it.string("paymentId")) }
     }
 
     private fun sendReminder(paymentId: String) {

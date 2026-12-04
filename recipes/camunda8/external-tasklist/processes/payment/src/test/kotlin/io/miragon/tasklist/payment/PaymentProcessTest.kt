@@ -128,7 +128,7 @@ class PaymentProcessTest {
 
         assertThatProcessInstance(byKey(payment.processInstanceKey!!))
             .isActive()
-            .hasActiveElements("checkPayment")
+            .hasActiveElements("userTask_checkPayment")
             .hasVariable("subject", "Payment ${payment.id} · Order ORD-1001 · 129.90 EUR")
         assertThatUserTask(byProcessInstanceKey(payment.processInstanceKey)).isCreated().hasCandidateGroup("finance")
         val task = checkPaymentTask(payment)
@@ -159,7 +159,7 @@ class PaymentProcessTest {
 
         assertThatProcessInstance(byKey(payment.processInstanceKey!!))
             .isCompleted()
-            .hasCompletedElements("checkPayment", "reportPaymentResult", "paymentChecked")
+            .hasCompletedElements("userTask_checkPayment", "serviceTask_reportPaymentResult", "endEvent_paymentChecked")
             .hasVariable("paymentStatus", "PAID")
         assertThat(orderApplication.results).containsExactly(
             mapOf("orderId" to "ORD-1001", "paymentId" to payment.id, "status" to "PAID", "reason" to null),
@@ -185,7 +185,7 @@ class PaymentProcessTest {
             .expectBody()
             .jsonPath("$.errors[0].message").isEqualTo("The received amount must match the invoice amount of 129.90 EUR")
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!)).isActive().hasActiveElements("checkPayment")
+        assertThatProcessInstance(byKey(payment.processInstanceKey!!)).isActive().hasActiveElements("userTask_checkPayment")
         assertThat(payments.find(payment.id)!!.status).isEqualTo(PaymentStatus.OPEN)
     }
 
@@ -198,8 +198,8 @@ class PaymentProcessTest {
 
         assertThatProcessInstance(byKey(payment.processInstanceKey!!))
             .isActive()
-            .hasCompletedElements("sendPaymentReminder", "reminderSent")
-            .hasActiveElements("checkPayment")
+            .hasCompletedElements("serviceTask_sendPaymentReminder", "endEvent_reminderSent")
+            .hasActiveElements("userTask_checkPayment")
         assertThat(payments.find(payment.id)!!.remindersSent).isEqualTo(1)
     }
 
@@ -212,8 +212,8 @@ class PaymentProcessTest {
 
         assertThatProcessInstance(byKey(payment.processInstanceKey!!))
             .isCompleted()
-            .hasTerminatedElements("checkPayment")
-            .hasCompletedElements("markPaymentOverdue", "reportOverdueResult", "paymentOverdue")
+            .hasTerminatedElements("userTask_checkPayment")
+            .hasCompletedElements("serviceTask_markPaymentOverdue", "serviceTask_reportOverdueResult", "endEvent_paymentOverdue")
         assertThatUserTask(byProcessInstanceKey(payment.processInstanceKey)).isCanceled()
         assertThat(orderApplication.results).containsExactly(
             mapOf("orderId" to "ORD-1001", "paymentId" to payment.id, "status" to "REJECTED", "reason" to "Payment overdue"),
@@ -271,7 +271,7 @@ class PaymentProcessTest {
     private fun checkPaymentTask(payment: Payment): UserTask {
         assertThatUserTask(byProcessInstanceKey(payment.processInstanceKey!!)).isCreated()
         return camunda.newUserTaskSearchRequest()
-            .filter { it.processInstanceKey(payment.processInstanceKey).elementId("checkPayment") }
+            .filter { it.processInstanceKey(payment.processInstanceKey).elementId("userTask_checkPayment") }
             .send().join().items().single()
     }
 

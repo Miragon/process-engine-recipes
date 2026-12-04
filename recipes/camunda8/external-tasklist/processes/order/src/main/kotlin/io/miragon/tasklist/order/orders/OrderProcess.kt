@@ -9,9 +9,9 @@ import io.miragon.tasklist.order.engine.await
 /** Names from `order.bpmn` that the code refers to. */
 object OrderProcess {
     const val ID = "order-process"
-    const val ORDER_CANCELED = "OrderCanceled"
-    const val PAYMENT_RECEIVED = "PaymentReceived"
-    const val PAYMENT_REJECTED = "PaymentRejected"
+    const val ORDER_CANCELED = "orderCanceled"
+    const val PAYMENT_RECEIVED = "paymentReceived"
+    const val PAYMENT_REJECTED = "paymentRejected"
 }
 
 /**
