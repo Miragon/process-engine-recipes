@@ -1,0 +1,6 @@
+name: cibseven-agentic-orchestration
+problem: Let an AI agent choose the next step of a BPMN process while the engine keeps process control, the audit trail and the hand-off to people, once with an own delegate and once with the AI Agent connector.
+engine: CIB seven 3.0
+language: Java
+java: "21"
+build: ./mvnw -B verify

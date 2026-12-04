@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="definitions_damageReportAIAgentConnector" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="damageReportAgent" name="Damage report (AI Agent connector)" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:startEvent id="startEvent_damageReported" name="Damage reported">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="contractId" type="string" label="Leasing contract" />
+          <camunda:formField id="damageReport" type="string" label="What the customer reports" />
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_damageReportedToHandleDamageReport</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:adHocSubProcess id="subProcess_handleDamageReport" name="Handle damage report" camunda:asyncBefore="true">
+      <bpmn:documentation>An AI agent decides which of the activities inside to start, and when the work is done.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:connectorId>cibseven-ai-agent</camunda:connectorId>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="agentName">Damage report agent</camunda:inputParameter>
+            <camunda:inputParameter name="baseUrl">${environment.getProperty('llm.base-url')}</camunda:inputParameter>
+            <camunda:inputParameter name="model">${environment.getProperty('llm.model')}</camunda:inputParameter>
+            <camunda:inputParameter name="message">Handle the damage report for leasing contract ${contractId}.</camunda:inputParameter>
+            <camunda:inputParameter name="contextVariables">damageReport</camunda:inputParameter>
+            <camunda:inputParameter name="instruction">Look up the contract first. Book a repair when the contract covers it and the bike can be repaired. Order a replacement bike only when the bike cannot be repaired. Ask the service team when the report is unclear or the contract does not cover the damage, and follow its answer. Then complete the work and summarise what was done in one sentence.</camunda:inputParameter>
+            <camunda:inputParameter name="instructionMode">append</camunda:inputParameter>
+            <camunda:outputParameter name="agentOutput">${output}</camunda:outputParameter>
+            <camunda:outputParameter name="agentOutput_outcome">${outcome}</camunda:outputParameter>
+            <camunda:outputParameter name="agentOutput_aiMeta">${outputAiMeta}</camunda:outputParameter>
+          </camunda:inputOutput>
+        </camunda:connector>
+        <camunda:properties>
+          <camunda:property name="cibseven.agentic.maxModelCalls" value="10" />
+          <camunda:property name="cibseven.agentic.maxTurns" value="5" />
+        </camunda:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_damageReportedToHandleDamageReport</bpmn:incoming>
+      <bpmn:outgoing>flow_handleDamageReportToAgentCompleted</bpmn:outgoing>
+      <bpmn:serviceTask id="lookUpContract" name="Look up contract" camunda:delegateExpression="${lookUpContractDelegate}">
+        <bpmn:documentation>Returns what the leasing contract covers. Call it before you book a repair or order a replacement bike.</bpmn:documentation>
+        <bpmn:extensionElements>
+          <camunda:properties>
+            <camunda:property name="adHocResultVariables" value="coverage" />
+          </camunda:properties>
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="bookRepair" name="Book repair" camunda:delegateExpression="${bookRepairDelegate}" camunda:asyncBefore="true">
+        <bpmn:documentation>Books a repair in the workshop and returns the repair order id. Only when the contract covers the repair and the bike can be repaired.</bpmn:documentation>
+        <bpmn:extensionElements>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="damageSummary">${toolParameter(toolCall.damageSummary, 'What is damaged, in one sentence', 'string')}</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:properties>
+            <camunda:property name="adHocResultVariables" value="repairOrderId" />
+          </camunda:properties>
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="orderReplacementBike" name="Order replacement bike" camunda:delegateExpression="${orderReplacementBikeDelegate}" camunda:asyncBefore="true">
+        <bpmn:documentation>Orders a replacement bike and returns the order id. Only when the bike cannot be repaired and the contract covers a replacement.</bpmn:documentation>
+        <bpmn:extensionElements>
+          <camunda:properties>
+            <camunda:property name="adHocResultVariables" value="replacementOrderId" />
+          </camunda:properties>
+        </bpmn:extensionElements>
+      </bpmn:serviceTask>
+      <bpmn:userTask id="assessDamage" name="Assess damage">
+        <bpmn:documentation>Asks a person of the service team how to handle the damage and returns the answer. Use it when the report is unclear or the contract does not cover the damage.</bpmn:documentation>
+        <bpmn:extensionElements>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="question">${toolParameter(toolCall.question, 'What the service team should decide', 'string')}</camunda:inputParameter>
+          </camunda:inputOutput>
+          <camunda:formData>
+            <camunda:formField id="question" type="string" label="Question of the agent" />
+            <camunda:formField id="assessment" type="string" label="How the damage is handled" />
+          </camunda:formData>
+        </bpmn:extensionElements>
+      </bpmn:userTask>
+    </bpmn:adHocSubProcess>
+    <bpmn:sequenceFlow id="flow_handleDamageReportToAgentCompleted" sourceRef="subProcess_handleDamageReport" targetRef="gateway_agentCompleted" />
+    <bpmn:exclusiveGateway id="gateway_agentCompleted" name="Agent completed the work?" default="flow_agentNotCompleted">
+      <bpmn:incoming>flow_handleDamageReportToAgentCompleted</bpmn:incoming>
+      <bpmn:outgoing>flow_agentCompleted</bpmn:outgoing>
+      <bpmn:outgoing>flow_agentNotCompleted</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="endEvent_damageReportHandled" name="Damage report handled">
+      <bpmn:incoming>flow_agentCompleted</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_agentCompleted" name="yes" sourceRef="gateway_agentCompleted" targetRef="endEvent_damageReportHandled">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${agentOutput_outcome == 'completed'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:userTask id="userTask_reviewAgentResult" name="Review agent result">
+      <bpmn:documentation>The agent ended without completing the work, for example at a limit. A person reads agentOutput and finishes the case.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="agentOutput" type="string" label="Last answer of the agent" />
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_agentNotCompleted</bpmn:incoming>
+      <bpmn:outgoing>flow_reviewAgentResultToDamageReportHandledByPerson</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="endEvent_damageReportHandledByPerson" name="Damage report handled by a person">
+      <bpmn:incoming>flow_reviewAgentResultToDamageReportHandledByPerson</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_reviewAgentResultToDamageReportHandledByPerson" sourceRef="userTask_reviewAgentResult" targetRef="endEvent_damageReportHandledByPerson" />
+    <bpmn:sequenceFlow id="flow_agentNotCompleted" name="no" sourceRef="gateway_agentCompleted" targetRef="userTask_reviewAgentResult" />
+    <bpmn:sequenceFlow id="flow_damageReportedToHandleDamageReport" sourceRef="startEvent_damageReported" targetRef="subProcess_handleDamageReport" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_damageReportAgent">
+    <bpmndi:BPMNPlane id="BPMNPlane_damageReportAgent" bpmnElement="damageReportAgent">
+      <bpmndi:BPMNShape id="BPMNShape_startEvent_damageReported" bpmnElement="startEvent_damageReported">
+        <dc:Bounds x="80" y="350" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="64" y="392" width="68" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_subProcess_handleDamageReport" bpmnElement="subProcess_handleDamageReport" isExpanded="true">
+        <dc:Bounds x="176" y="80" width="365" height="309" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_lookUpContract" bpmnElement="lookUpContract">
+        <dc:Bounds x="226" y="125" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_bookRepair" bpmnElement="bookRepair">
+        <dc:Bounds x="426" y="125" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_orderReplacementBike" bpmnElement="orderReplacementBike">
+        <dc:Bounds x="226" y="265" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_assessDamage" bpmnElement="assessDamage">
+        <dc:Bounds x="426" y="265" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_gateway_agentCompleted" bpmnElement="gateway_agentCompleted" isMarkerVisible="true">
+        <dc:Bounds x="601" y="343" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="589" y="295" width="75" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_damageReportHandled" bpmnElement="endEvent_damageReportHandled">
+        <dc:Bounds x="871" y="350" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="859" y="392" width="61" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_userTask_reviewAgentResult" bpmnElement="userTask_reviewAgentResult">
+        <dc:Bounds x="711" y="478" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_damageReportHandledByPerson" bpmnElement="endEvent_damageReportHandledByPerson">
+        <dc:Bounds x="871" y="500" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="848" y="542" width="82" height="56" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_handleDamageReportToAgentCompleted" bpmnElement="flow_handleDamageReportToAgentCompleted">
+        <di:waypoint x="541" y="368" />
+        <di:waypoint x="601" y="368" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_agentCompleted" bpmnElement="flow_agentCompleted">
+        <di:waypoint x="651" y="368" />
+        <di:waypoint x="871" y="368" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="659" y="350" width="33" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_reviewAgentResultToDamageReportHandledByPerson" bpmnElement="flow_reviewAgentResultToDamageReportHandledByPerson">
+        <di:waypoint x="811" y="518" />
+        <di:waypoint x="871" y="518" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_agentNotCompleted" bpmnElement="flow_agentNotCompleted">
+        <di:waypoint x="626" y="393" />
+        <di:waypoint x="626" y="518" />
+        <di:waypoint x="711" y="518" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="634" y="500" width="26" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_damageReportedToHandleDamageReport" bpmnElement="flow_damageReportedToHandleDamageReport">
+        <di:waypoint x="116" y="368" />
+        <di:waypoint x="176" y="368" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
