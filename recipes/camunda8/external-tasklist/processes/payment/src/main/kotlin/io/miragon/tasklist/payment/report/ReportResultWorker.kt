@@ -28,7 +28,7 @@ class ReportResultWorker(
     private val log = LoggerFactory.getLogger(javaClass)
 
     init {
-        workers.register("payment.report-result", setOf("paymentId", "paymentStatus", "rejectionReason"), ::report)
+        workers.register("payment.reportResult", setOf("paymentId", "paymentStatus", "rejectionReason"), ::report)
     }
 
     private fun report(job: ServiceTask): Map<String, Any?> {

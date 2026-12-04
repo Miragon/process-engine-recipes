@@ -74,7 +74,7 @@ test('every form type renders where it should and the repair completes', async (
   const filterId = await allTasksFilterId(request);
   await login(page);
 
-  const checkInBike = await openTaskId(request, repairId, 'checkInBike');
+  const checkInBike = await openTaskId(request, repairId, 'userTask_checkInBike');
   await openInTasklist(page, filterId, checkInBike, 'Check in bike');
   const generatedForm = taskForm(page, 'Check in bike');
   await generatedForm.locator('input[name="frameNumber"]').fill('WTU-2026-0815');
@@ -85,7 +85,7 @@ test('every form type renders where it should and the repair completes', async (
     issueDescription: { value: 'Rear brake rubs' },
   });
 
-  const diagnoseBike = await openTaskId(request, repairId, 'diagnoseBike');
+  const diagnoseBike = await openTaskId(request, repairId, 'userTask_diagnoseBike');
   await openInTasklist(page, filterId, diagnoseBike, 'Diagnose bike');
   const camundaForm = taskForm(page, 'Diagnose bike');
   await camundaForm.getByLabel('Findings').fill('Brake pads worn down to the metal');
@@ -94,7 +94,7 @@ test('every form type renders where it should and the repair completes', async (
   await screenshot(page, '2-diagnose-bike-camunda-form');
   await completeInEngine(request, diagnoseBike, { findings: { value: 'Brake pads worn down to the metal' } });
 
-  const repairBike = await openTaskId(request, repairId, 'repairBike');
+  const repairBike = await openTaskId(request, repairId, 'userTask_repairBike');
   await openInTasklist(page, filterId, repairBike, 'Repair bike');
   await expect(page.getByText('Empty task')).toBeVisible();
   await screenshot(page, 'empty-task-repair-bike');
@@ -106,7 +106,7 @@ test('every form type renders where it should and the repair completes', async (
   await repairCard.getByRole('button', { name: 'Repair done' }).click();
   await expect(repairCard).toBeHidden();
 
-  const checkRepairQuality = await openTaskId(request, repairId, 'checkRepairQuality');
+  const checkRepairQuality = await openTaskId(request, repairId, 'userTask_checkRepairQuality');
   await openInTasklist(page, filterId, checkRepairQuality, 'Check repair quality');
   const embeddedForm = taskForm(page, 'Check repair quality');
   await expect(embeddedForm.locator('#frameNumber')).toHaveValue('WTU-2026-0815');
@@ -120,7 +120,7 @@ test('every form type renders where it should and the repair completes', async (
     testRideOk: { value: true },
   });
 
-  const choosePickupSlot = await openTaskId(request, repairId, 'choosePickupSlot');
+  const choosePickupSlot = await openTaskId(request, repairId, 'userTask_choosePickupSlot');
   await openInTasklist(page, filterId, choosePickupSlot, 'Choose pickup slot');
   await expect(page.getByText('Empty task')).toBeVisible();
   await screenshot(page, 'empty-task-choose-pickup-slot');

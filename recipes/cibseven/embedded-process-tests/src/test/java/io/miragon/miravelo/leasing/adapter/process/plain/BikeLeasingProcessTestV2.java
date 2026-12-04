@@ -59,23 +59,25 @@ class BikeLeasingProcessTestV2 {
     @Test
     void lowContractValueIsApprovedAutomatically() {
         ProcessInstance leasing = startLeasing(500);
+        execute(job(FlowNodes.StartEventLeasingRequestReceived.ELEMENT_ID, leasing));
 
-        execute(job(FlowNodes.TaskAutoApprove.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.ServiceTaskAutoApprove.ELEMENT_ID, leasing));
         leasingProcess.prepareContract(applicationId);
-        execute(job(FlowNodes.TaskOrderBike.ELEMENT_ID, leasing));
-        execute(job(FlowNodes.TaskHandOver.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.UserTaskPrepareContract.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.ServiceTaskOrderBike.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.ServiceTaskHandOver.ELEMENT_ID, leasing));
 
         assertThat(leasing).isEnded()
                 .hasPassedInOrder(PathWalk.from(FlowNodes.startEventLeasingRequestReceived())
                         .then(next -> next.gatewayContractValue())
-                        .then(next -> next.taskAutoApprove())
+                        .then(next -> next.serviceTaskAutoApprove())
                         .then(next -> next.gatewayApprovalMerge())
-                        .then(next -> next.taskPrepareContract())
-                        .then(next -> next.taskOrderBike())
-                        .then(next -> next.taskHandOver())
+                        .then(next -> next.userTaskPrepareContract())
+                        .then(next -> next.serviceTaskOrderBike())
+                        .then(next -> next.serviceTaskHandOver())
                         .end(next -> next.endEventLeasingActive())
                         .getIds())
-                .hasNotPassed(FlowNodes.TaskApproveApplication.ELEMENT_ID);
+                .hasNotPassed(FlowNodes.UserTaskApproveApplication.ELEMENT_ID);
         verify(autoApproveApplicationUseCase).autoApprove(applicationId);
         verify(handOverBikeUseCase).handOver(applicationId, "ORDER-1");
     }
@@ -83,25 +85,29 @@ class BikeLeasingProcessTestV2 {
     @Test
     void highContractValueWaitsForTheManager() {
         ProcessInstance leasing = startLeasing(5000);
+        execute(job(FlowNodes.StartEventLeasingRequestReceived.ELEMENT_ID, leasing));
 
-        assertThat(leasing).isWaitingAt(FlowNodes.TaskApproveApplication.ELEMENT_ID);
+        assertThat(leasing).isWaitingAt(FlowNodes.UserTaskApproveApplication.ELEMENT_ID);
 
         leasingProcess.approveApplication(applicationId);
+        execute(job(FlowNodes.UserTaskApproveApplication.ELEMENT_ID, leasing));
         leasingProcess.prepareContract(applicationId);
-        execute(job(FlowNodes.TaskOrderBike.ELEMENT_ID, leasing));
-        execute(job(FlowNodes.TaskHandOver.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.UserTaskPrepareContract.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.ServiceTaskOrderBike.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.ServiceTaskHandOver.ELEMENT_ID, leasing));
 
         assertThat(leasing).isEnded()
                 .hasPassedInOrder(PathWalk.from(FlowNodes.startEventLeasingRequestReceived())
                         .then(next -> next.gatewayContractValue())
-                        .then(next -> next.taskApproveApplication())
+                        .then(next -> next.userTaskApproveApplication())
                         .then(next -> next.gatewayApprovalMerge())
-                        .then(next -> next.taskPrepareContract())
-                        .then(next -> next.taskOrderBike())
-                        .then(next -> next.taskHandOver())
+                        .then(next -> next.userTaskPrepareContract())
+                        .then(next -> next.serviceTaskOrderBike())
+                        .then(next -> next.serviceTaskHandOver())
                         .end(next -> next.endEventLeasingActive())
                         .getIds())
-                .hasNotPassed(FlowNodes.TaskAutoApprove.ELEMENT_ID, FlowNodes.TaskSendReminder.ELEMENT_ID);
+                .hasNotPassed(
+                        FlowNodes.ServiceTaskAutoApprove.ELEMENT_ID, FlowNodes.ServiceTaskSendReminder.ELEMENT_ID);
         verifyNoInteractions(autoApproveApplicationUseCase);
         verify(handOverBikeUseCase).handOver(applicationId, "ORDER-1");
     }
@@ -109,16 +115,17 @@ class BikeLeasingProcessTestV2 {
     @Test
     void silentManagerIsRemindedAfterThreeDays() {
         ProcessInstance leasing = startLeasing(5000);
+        execute(job(FlowNodes.StartEventLeasingRequestReceived.ELEMENT_ID, leasing));
 
-        execute(job(FlowNodes.BoundaryEventReminder.ELEMENT_ID, leasing));
-        execute(job(FlowNodes.TaskSendReminder.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.TimerEventReminder.ELEMENT_ID, leasing));
+        execute(job(FlowNodes.ServiceTaskSendReminder.ELEMENT_ID, leasing));
 
         assertThat(leasing)
-                .hasPassedInOrder(PathWalk.from(FlowNodes.boundaryEventReminder())
-                        .then(next -> next.taskSendReminder())
+                .hasPassedInOrder(PathWalk.from(FlowNodes.timerEventReminder())
+                        .then(next -> next.serviceTaskSendReminder())
                         .end(next -> next.endEventReminderSent())
                         .getIds())
-                .isWaitingAt(FlowNodes.TaskApproveApplication.ELEMENT_ID);
+                .isWaitingAt(FlowNodes.UserTaskApproveApplication.ELEMENT_ID);
         verify(sendApprovalReminderUseCase).sendReminder(applicationId);
     }
 

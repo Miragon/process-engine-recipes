@@ -20,6 +20,27 @@ updates:
         applies-to: security-updates
         patterns: ['*']
 
+  # The BPMN lint toolchain of scripts/lint-bpmn.sh. A change to it lints every recipe in CI.
+  - package-ecosystem: 'npm'
+    directory: '/scripts/bpmnlint'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    groups:
+      bpmnlint-npm:
+        applies-to: version-updates
+        patterns: ['*']
+      bpmnlint-npm-security:
+        applies-to: security-updates
+        patterns: ['*']
+
   - package-ecosystem: 'maven'
     directory: '/recipes/camunda7/cockpit-sso'
     schedule:

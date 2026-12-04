@@ -31,7 +31,7 @@ The applications declare no listener and never call the task manager.
 ## Contract of a process application
 
 ```xml
-<bpmn:userTask id="checkOrder" name="Check order">
+<bpmn:userTask id="userTask_checkOrder" name="Check order">
   <bpmn:extensionElements>
     <zeebe:userTask />
     <zeebe:formDefinition externalReference="check-order@1" />

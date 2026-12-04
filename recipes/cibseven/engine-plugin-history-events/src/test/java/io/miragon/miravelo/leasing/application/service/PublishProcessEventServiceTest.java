@@ -17,7 +17,7 @@ class PublishProcessEventServiceTest {
     @Test
     void handsTheEventToTheEventBus() {
         ProcessEvent event = new ProcessEvent(
-                Type.TASK_COMPLETED, "bikeLeasingProcess", "instance-1", "APP-4711", "Task_ApproveApplication", Instant.now());
+                Type.TASK_COMPLETED, "bikeLeasingProcess", "instance-1", "APP-4711", "userTask_approveApplication", Instant.now());
 
         underTest.publish(event);
 

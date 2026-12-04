@@ -16,8 +16,8 @@ class OrderStatusWorkers(private val orders: OrderRepository, workers: ServiceTa
 
     init {
         workers.register("order.decline", setOf("orderId")) { record(it, OrderStatus.DECLINED) }
-        workers.register("order.mark-canceled", setOf("orderId")) { record(it, OrderStatus.CANCELED) }
-        workers.register("order.cancel-unpaid", setOf("orderId")) { record(it, OrderStatus.NOT_PAID) }
+        workers.register("order.markCanceled", setOf("orderId")) { record(it, OrderStatus.CANCELED) }
+        workers.register("order.cancelUnpaid", setOf("orderId")) { record(it, OrderStatus.NOT_PAID) }
         workers.register("order.ship", setOf("orderId")) { record(it, OrderStatus.SHIPPED) }
     }
 

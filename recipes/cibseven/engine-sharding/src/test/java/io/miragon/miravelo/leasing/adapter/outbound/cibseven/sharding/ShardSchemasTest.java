@@ -6,7 +6,6 @@ import static org.awaitility.Awaitility.await;
 
 import io.miragon.miravelo.leasing.adapter.process.Messages;
 import io.miragon.miravelo.leasing.application.domain.Region;
-import java.time.Duration;
 import java.util.Map;
 import org.cibseven.bpm.engine.MismatchingMessageCorrelationException;
 import org.junit.jupiter.api.Test;
@@ -31,8 +30,9 @@ class ShardSchemasTest extends ShardedLeasingScenario {
     @Test
     void rejectsAMessageOnAShardThatDoesNotOwnTheApplication() {
         String applicationId = submitApplication.submit("Customer in the south", Region.SOUTH);
-        await().atMost(Duration.ofSeconds(30)).until(() -> shardOfRegion().get(Region.SOUTH).successfulJobs(applicationId) == 1);
-        approveApplication.approve(applicationId);
+        approveOnceOpen(applicationId);
+        await().atMost(JOB_EXECUTOR_TIMEOUT)
+                .until(() -> shardOfRegion().get(Region.SOUTH).successfulJobs(applicationId) == SAVE_POINT_JOBS_PER_APPLICATION);
 
         assertThatThrownBy(() -> shardRouter.engineFor(Region.NORTH).getRuntimeService()
                 .createMessageCorrelation(Messages.BIKE_DELIVERED.getValue())

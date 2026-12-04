@@ -8,7 +8,7 @@ test('a boundary event cancels the open task and it can no longer be completed',
   const task = await waitForTask(alice, { domain: 'order', q: orderId }, (t) => t.name === 'Check order');
   await claim(alice, task.userTaskKey);
 
-  // The customer cancels: the order application correlates OrderCanceled into its own process,
+  // The customer cancels: the order application correlates orderCanceled into its own process,
   // the interrupting boundary event on "Check order" fires and the canceling listener updates the projection.
   expect((await orders.post(`/api/v1/orders/${orderId}/cancellation`, { data: { reason: 'Customer changed their mind' } })).status()).toBe(204);
 

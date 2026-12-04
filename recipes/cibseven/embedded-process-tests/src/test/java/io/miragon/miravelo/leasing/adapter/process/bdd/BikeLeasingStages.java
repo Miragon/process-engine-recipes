@@ -84,8 +84,13 @@ final class BikeLeasingStages {
             return self();
         }
 
+        public Action the_process_picks_up_the_application() {
+            runJobOf("startEvent_leasingRequestReceived");
+            return self();
+        }
+
         public Action the_application_is_approved_automatically() {
-            runJobOf("Task_AutoApprove");
+            runJobOf("serviceTask_autoApprove");
             return self();
         }
 
@@ -94,13 +99,18 @@ final class BikeLeasingStages {
             return self();
         }
 
+        public Action the_process_continues_after_the_approval() {
+            runJobOf("userTask_approveApplication");
+            return self();
+        }
+
         public Action three_days_pass_without_approval() {
-            runJobOf("BoundaryEvent_reminder");
+            runJobOf("timerEvent_reminder");
             return self();
         }
 
         public Action the_reminder_is_sent() {
-            runJobOf("Task_SendReminder");
+            runJobOf("serviceTask_sendReminder");
             return self();
         }
 
@@ -109,13 +119,18 @@ final class BikeLeasingStages {
             return self();
         }
 
+        public Action the_process_continues_after_the_contract() {
+            runJobOf("userTask_prepareContract");
+            return self();
+        }
+
         public Action the_bike_is_ordered() {
-            runJobOf("Task_OrderBike");
+            runJobOf("serviceTask_orderBike");
             return self();
         }
 
         public Action the_bike_is_handed_over() {
-            runJobOf("Task_HandOver");
+            runJobOf("serviceTask_handOver");
             return self();
         }
 

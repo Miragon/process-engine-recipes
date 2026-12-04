@@ -34,10 +34,6 @@ public final class BikeLeasingProcessProcessApi {
     private FlowNodes() {
     }
 
-    public static BoundaryEventReminder boundaryEventReminder() {
-      return BoundaryEventReminder.INSTANCE;
-    }
-
     public static EndEventLeasingActive endEventLeasingActive() {
       return EndEventLeasingActive.INSTANCE;
     }
@@ -54,93 +50,56 @@ public final class BikeLeasingProcessProcessApi {
       return GatewayContractValue.INSTANCE;
     }
 
+    public static ServiceTaskAutoApprove serviceTaskAutoApprove() {
+      return ServiceTaskAutoApprove.INSTANCE;
+    }
+
+    public static ServiceTaskHandOver serviceTaskHandOver() {
+      return ServiceTaskHandOver.INSTANCE;
+    }
+
+    public static ServiceTaskOrderBike serviceTaskOrderBike() {
+      return ServiceTaskOrderBike.INSTANCE;
+    }
+
+    public static ServiceTaskSendReminder serviceTaskSendReminder() {
+      return ServiceTaskSendReminder.INSTANCE;
+    }
+
     public static StartEventLeasingRequestReceived startEventLeasingRequestReceived() {
       return StartEventLeasingRequestReceived.INSTANCE;
     }
 
-    public static TaskApproveApplication taskApproveApplication() {
-      return TaskApproveApplication.INSTANCE;
+    public static TimerEventReminder timerEventReminder() {
+      return TimerEventReminder.INSTANCE;
     }
 
-    public static TaskAutoApprove taskAutoApprove() {
-      return TaskAutoApprove.INSTANCE;
+    public static UserTaskApproveApplication userTaskApproveApplication() {
+      return UserTaskApproveApplication.INSTANCE;
     }
 
-    public static TaskHandOver taskHandOver() {
-      return TaskHandOver.INSTANCE;
-    }
-
-    public static TaskOrderBike taskOrderBike() {
-      return TaskOrderBike.INSTANCE;
-    }
-
-    public static TaskPrepareContract taskPrepareContract() {
-      return TaskPrepareContract.INSTANCE;
-    }
-
-    public static TaskSendReminder taskSendReminder() {
-      return TaskSendReminder.INSTANCE;
+    public static UserTaskPrepareContract userTaskPrepareContract() {
+      return UserTaskPrepareContract.INSTANCE;
     }
 
     public static List<FlowNode> all() {
       return List.of(
-          BoundaryEventReminder.INSTANCE,
           EndEventLeasingActive.INSTANCE,
           EndEventReminderSent.INSTANCE,
           GatewayApprovalMerge.INSTANCE,
           GatewayContractValue.INSTANCE,
+          ServiceTaskAutoApprove.INSTANCE,
+          ServiceTaskHandOver.INSTANCE,
+          ServiceTaskOrderBike.INSTANCE,
+          ServiceTaskSendReminder.INSTANCE,
           StartEventLeasingRequestReceived.INSTANCE,
-          TaskApproveApplication.INSTANCE,
-          TaskAutoApprove.INSTANCE,
-          TaskHandOver.INSTANCE,
-          TaskOrderBike.INSTANCE,
-          TaskPrepareContract.INSTANCE,
-          TaskSendReminder.INSTANCE);
-    }
-
-    public static final class BoundaryEventReminder extends AbstractFlowNode implements HasSuccessors<BoundaryEventReminder.Next>, BoundaryEvent<TaskApproveApplication>, TimerEvent {
-      public static final String ELEMENT_ID = "BoundaryEvent_reminder";
-
-      public static final BoundaryEventReminder INSTANCE = new BoundaryEventReminder();
-
-      private BoundaryEventReminder() {
-        super(new ElementId(ELEMENT_ID), BpmnElementType.BOUNDARY_EVENT, "After 3 days");
-      }
-
-      @Override
-      public BpmnEventType getEventType() {
-        return BpmnEventType.TIMER;
-      }
-
-      @Override
-      public BpmnTimer getTimer() {
-        return new BpmnTimer(TimerType.DURATION, "P3D");
-      }
-
-      @Override
-      public TaskApproveApplication getAttachedTo() {
-        return TaskApproveApplication.INSTANCE;
-      }
-
-      @Override
-      public boolean isInterrupting() {
-        return false;
-      }
-
-      @Override
-      public Next getNext() {
-        return new Next();
-      }
-
-      public static final class Next {
-        public SequenceFlows<TaskSendReminder> taskSendReminder() {
-          return SequenceFlows.single(new ElementId("Flow_reminder_to_send"), TaskSendReminder.INSTANCE);
-        }
-      }
+          TimerEventReminder.INSTANCE,
+          UserTaskApproveApplication.INSTANCE,
+          UserTaskPrepareContract.INSTANCE);
     }
 
     public static final class EndEventLeasingActive extends AbstractFlowNode implements Event {
-      public static final String ELEMENT_ID = "EndEvent_leasingActive";
+      public static final String ELEMENT_ID = "endEvent_leasingActive";
 
       public static final EndEventLeasingActive INSTANCE = new EndEventLeasingActive();
 
@@ -155,7 +114,7 @@ public final class BikeLeasingProcessProcessApi {
     }
 
     public static final class EndEventReminderSent extends AbstractFlowNode implements Event {
-      public static final String ELEMENT_ID = "EndEvent_reminderSent";
+      public static final String ELEMENT_ID = "endEvent_reminderSent";
 
       public static final EndEventReminderSent INSTANCE = new EndEventReminderSent();
 
@@ -170,7 +129,7 @@ public final class BikeLeasingProcessProcessApi {
     }
 
     public static final class GatewayApprovalMerge extends AbstractFlowNode implements HasSuccessors<GatewayApprovalMerge.Next> {
-      public static final String ELEMENT_ID = "Gateway_approvalMerge";
+      public static final String ELEMENT_ID = "gateway_approvalMerge";
 
       public static final GatewayApprovalMerge INSTANCE = new GatewayApprovalMerge();
 
@@ -184,14 +143,14 @@ public final class BikeLeasingProcessProcessApi {
       }
 
       public static final class Next {
-        public SequenceFlows<TaskPrepareContract> taskPrepareContract() {
-          return SequenceFlows.single(new ElementId("Flow_merge_to_prepare"), TaskPrepareContract.INSTANCE);
+        public SequenceFlows<UserTaskPrepareContract> userTaskPrepareContract() {
+          return SequenceFlows.single(new ElementId("flow_mergeToPrepare"), UserTaskPrepareContract.INSTANCE);
         }
       }
     }
 
     public static final class GatewayContractValue extends AbstractFlowNode implements HasSuccessors<GatewayContractValue.Next> {
-      public static final String ELEMENT_ID = "Gateway_contractValue";
+      public static final String ELEMENT_ID = "gateway_contractValue";
 
       public static final GatewayContractValue INSTANCE = new GatewayContractValue();
 
@@ -205,18 +164,122 @@ public final class BikeLeasingProcessProcessApi {
       }
 
       public static final class Next {
-        public SequenceFlows<TaskApproveApplication> taskApproveApplication() {
-          return SequenceFlows.single(new ElementId("Flow_value_to_manager"), "≥ 1000", "${contractValue >= 1000}", false, TaskApproveApplication.INSTANCE);
+        public SequenceFlows<ServiceTaskAutoApprove> serviceTaskAutoApprove() {
+          return SequenceFlows.single(new ElementId("flow_valueToAuto"), "< 1000", null, true, ServiceTaskAutoApprove.INSTANCE);
         }
 
-        public SequenceFlows<TaskAutoApprove> taskAutoApprove() {
-          return SequenceFlows.single(new ElementId("Flow_value_to_auto"), "< 1000", null, true, TaskAutoApprove.INSTANCE);
+        public SequenceFlows<UserTaskApproveApplication> userTaskApproveApplication() {
+          return SequenceFlows.single(new ElementId("flow_valueToManager"), "≥ 1000", "${contractValue >= 1000}", false, UserTaskApproveApplication.INSTANCE);
+        }
+      }
+    }
+
+    public static final class ServiceTaskAutoApprove extends AbstractFlowNode implements HasSuccessors<ServiceTaskAutoApprove.Next>, HasJobType {
+      public static final String ELEMENT_ID = "serviceTask_autoApprove";
+
+      public static final ServiceTaskAutoApprove INSTANCE = new ServiceTaskAutoApprove();
+
+      private ServiceTaskAutoApprove() {
+        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Auto-approve");
+      }
+
+      @Override
+      public String getJobType() {
+        return ServiceTasks.AUTO_APPROVE_DELEGATE;
+      }
+
+      @Override
+      public Next getNext() {
+        return new Next();
+      }
+
+      public static final class Next {
+        public SequenceFlows<GatewayApprovalMerge> gatewayApprovalMerge() {
+          return SequenceFlows.single(new ElementId("flow_autoToMerge"), GatewayApprovalMerge.INSTANCE);
+        }
+      }
+    }
+
+    public static final class ServiceTaskHandOver extends AbstractFlowNode implements HasSuccessors<ServiceTaskHandOver.Next>, HasJobType {
+      public static final String ELEMENT_ID = "serviceTask_handOver";
+
+      public static final ServiceTaskHandOver INSTANCE = new ServiceTaskHandOver();
+
+      private ServiceTaskHandOver() {
+        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Hand over");
+      }
+
+      @Override
+      public String getJobType() {
+        return ServiceTasks.HAND_OVER_BIKE_DELEGATE;
+      }
+
+      @Override
+      public Next getNext() {
+        return new Next();
+      }
+
+      public static final class Next {
+        public SequenceFlows<EndEventLeasingActive> endEventLeasingActive() {
+          return SequenceFlows.single(new ElementId("flow_handOverToEnd"), EndEventLeasingActive.INSTANCE);
+        }
+      }
+    }
+
+    public static final class ServiceTaskOrderBike extends AbstractFlowNode implements HasSuccessors<ServiceTaskOrderBike.Next>, HasJobType {
+      public static final String ELEMENT_ID = "serviceTask_orderBike";
+
+      public static final ServiceTaskOrderBike INSTANCE = new ServiceTaskOrderBike();
+
+      private ServiceTaskOrderBike() {
+        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Order bike");
+      }
+
+      @Override
+      public String getJobType() {
+        return ServiceTasks.ORDER_BIKE_DELEGATE;
+      }
+
+      @Override
+      public Next getNext() {
+        return new Next();
+      }
+
+      public static final class Next {
+        public SequenceFlows<ServiceTaskHandOver> serviceTaskHandOver() {
+          return SequenceFlows.single(new ElementId("flow_orderToHandOver"), ServiceTaskHandOver.INSTANCE);
+        }
+      }
+    }
+
+    public static final class ServiceTaskSendReminder extends AbstractFlowNode implements HasSuccessors<ServiceTaskSendReminder.Next>, HasJobType {
+      public static final String ELEMENT_ID = "serviceTask_sendReminder";
+
+      public static final ServiceTaskSendReminder INSTANCE = new ServiceTaskSendReminder();
+
+      private ServiceTaskSendReminder() {
+        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Send reminder");
+      }
+
+      @Override
+      public String getJobType() {
+        return ServiceTasks.SEND_REMINDER_DELEGATE;
+      }
+
+      @Override
+      public Next getNext() {
+        return new Next();
+      }
+
+      public static final class Next {
+        public SequenceFlows<EndEventReminderSent> endEventReminderSent() {
+          return SequenceFlows.single(new ElementId("flow_sendToReminderEnd"), EndEventReminderSent.INSTANCE);
         }
       }
     }
 
     public static final class StartEventLeasingRequestReceived extends AbstractFlowNode implements HasSuccessors<StartEventLeasingRequestReceived.Next>, Event {
-      public static final String ELEMENT_ID = "StartEvent_leasingRequestReceived";
+      public static final String ELEMENT_ID = "startEvent_leasingRequestReceived";
 
       public static final StartEventLeasingRequestReceived INSTANCE = new StartEventLeasingRequestReceived();
 
@@ -236,17 +299,58 @@ public final class BikeLeasingProcessProcessApi {
 
       public static final class Next {
         public SequenceFlows<GatewayContractValue> gatewayContractValue() {
-          return SequenceFlows.single(new ElementId("Flow_start_to_value"), GatewayContractValue.INSTANCE);
+          return SequenceFlows.single(new ElementId("flow_startToValue"), GatewayContractValue.INSTANCE);
         }
       }
     }
 
-    public static final class TaskApproveApplication extends AbstractFlowNode implements HasSuccessors<TaskApproveApplication.Next> {
-      public static final String ELEMENT_ID = "Task_ApproveApplication";
+    public static final class TimerEventReminder extends AbstractFlowNode implements HasSuccessors<TimerEventReminder.Next>, BoundaryEvent<UserTaskApproveApplication>, TimerEvent {
+      public static final String ELEMENT_ID = "timerEvent_reminder";
 
-      public static final TaskApproveApplication INSTANCE = new TaskApproveApplication();
+      public static final TimerEventReminder INSTANCE = new TimerEventReminder();
 
-      private TaskApproveApplication() {
+      private TimerEventReminder() {
+        super(new ElementId(ELEMENT_ID), BpmnElementType.BOUNDARY_EVENT, "After 3 days");
+      }
+
+      @Override
+      public BpmnEventType getEventType() {
+        return BpmnEventType.TIMER;
+      }
+
+      @Override
+      public BpmnTimer getTimer() {
+        return new BpmnTimer(TimerType.DURATION, "P3D");
+      }
+
+      @Override
+      public UserTaskApproveApplication getAttachedTo() {
+        return UserTaskApproveApplication.INSTANCE;
+      }
+
+      @Override
+      public boolean isInterrupting() {
+        return false;
+      }
+
+      @Override
+      public Next getNext() {
+        return new Next();
+      }
+
+      public static final class Next {
+        public SequenceFlows<ServiceTaskSendReminder> serviceTaskSendReminder() {
+          return SequenceFlows.single(new ElementId("flow_reminderToSend"), ServiceTaskSendReminder.INSTANCE);
+        }
+      }
+    }
+
+    public static final class UserTaskApproveApplication extends AbstractFlowNode implements HasSuccessors<UserTaskApproveApplication.Next> {
+      public static final String ELEMENT_ID = "userTask_approveApplication";
+
+      public static final UserTaskApproveApplication INSTANCE = new UserTaskApproveApplication();
+
+      private UserTaskApproveApplication() {
         super(new ElementId(ELEMENT_ID), BpmnElementType.USER_TASK, "Approve application");
       }
 
@@ -256,100 +360,22 @@ public final class BikeLeasingProcessProcessApi {
       }
 
       public static final class Next {
-        public AttachedBoundaryEvent<BoundaryEventReminder> boundaryEventReminder() {
-          return new AttachedBoundaryEvent<>(BoundaryEventReminder.INSTANCE);
-        }
-
         public SequenceFlows<GatewayApprovalMerge> gatewayApprovalMerge() {
-          return SequenceFlows.single(new ElementId("Flow_manager_to_merge"), GatewayApprovalMerge.INSTANCE);
+          return SequenceFlows.single(new ElementId("flow_managerToMerge"), GatewayApprovalMerge.INSTANCE);
+        }
+
+        public AttachedBoundaryEvent<TimerEventReminder> timerEventReminder() {
+          return new AttachedBoundaryEvent<>(TimerEventReminder.INSTANCE);
         }
       }
     }
 
-    public static final class TaskAutoApprove extends AbstractFlowNode implements HasSuccessors<TaskAutoApprove.Next>, HasJobType {
-      public static final String ELEMENT_ID = "Task_AutoApprove";
+    public static final class UserTaskPrepareContract extends AbstractFlowNode implements HasSuccessors<UserTaskPrepareContract.Next> {
+      public static final String ELEMENT_ID = "userTask_prepareContract";
 
-      public static final TaskAutoApprove INSTANCE = new TaskAutoApprove();
+      public static final UserTaskPrepareContract INSTANCE = new UserTaskPrepareContract();
 
-      private TaskAutoApprove() {
-        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Auto-approve");
-      }
-
-      @Override
-      public String getJobType() {
-        return ServiceTasks.AUTO_APPROVE_DELEGATE;
-      }
-
-      @Override
-      public Next getNext() {
-        return new Next();
-      }
-
-      public static final class Next {
-        public SequenceFlows<GatewayApprovalMerge> gatewayApprovalMerge() {
-          return SequenceFlows.single(new ElementId("Flow_auto_to_merge"), GatewayApprovalMerge.INSTANCE);
-        }
-      }
-    }
-
-    public static final class TaskHandOver extends AbstractFlowNode implements HasSuccessors<TaskHandOver.Next>, HasJobType {
-      public static final String ELEMENT_ID = "Task_HandOver";
-
-      public static final TaskHandOver INSTANCE = new TaskHandOver();
-
-      private TaskHandOver() {
-        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Hand over");
-      }
-
-      @Override
-      public String getJobType() {
-        return ServiceTasks.HAND_OVER_BIKE_DELEGATE;
-      }
-
-      @Override
-      public Next getNext() {
-        return new Next();
-      }
-
-      public static final class Next {
-        public SequenceFlows<EndEventLeasingActive> endEventLeasingActive() {
-          return SequenceFlows.single(new ElementId("Flow_ship_to_end"), EndEventLeasingActive.INSTANCE);
-        }
-      }
-    }
-
-    public static final class TaskOrderBike extends AbstractFlowNode implements HasSuccessors<TaskOrderBike.Next>, HasJobType {
-      public static final String ELEMENT_ID = "Task_OrderBike";
-
-      public static final TaskOrderBike INSTANCE = new TaskOrderBike();
-
-      private TaskOrderBike() {
-        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Order bike");
-      }
-
-      @Override
-      public String getJobType() {
-        return ServiceTasks.ORDER_BIKE_DELEGATE;
-      }
-
-      @Override
-      public Next getNext() {
-        return new Next();
-      }
-
-      public static final class Next {
-        public SequenceFlows<TaskHandOver> taskHandOver() {
-          return SequenceFlows.single(new ElementId("Flow_charge_to_ship"), TaskHandOver.INSTANCE);
-        }
-      }
-    }
-
-    public static final class TaskPrepareContract extends AbstractFlowNode implements HasSuccessors<TaskPrepareContract.Next> {
-      public static final String ELEMENT_ID = "Task_PrepareContract";
-
-      public static final TaskPrepareContract INSTANCE = new TaskPrepareContract();
-
-      private TaskPrepareContract() {
+      private UserTaskPrepareContract() {
         super(new ElementId(ELEMENT_ID), BpmnElementType.USER_TASK, "Prepare contract");
       }
 
@@ -359,34 +385,8 @@ public final class BikeLeasingProcessProcessApi {
       }
 
       public static final class Next {
-        public SequenceFlows<TaskOrderBike> taskOrderBike() {
-          return SequenceFlows.single(new ElementId("Flow_prepare_to_charge"), TaskOrderBike.INSTANCE);
-        }
-      }
-    }
-
-    public static final class TaskSendReminder extends AbstractFlowNode implements HasSuccessors<TaskSendReminder.Next>, HasJobType {
-      public static final String ELEMENT_ID = "Task_SendReminder";
-
-      public static final TaskSendReminder INSTANCE = new TaskSendReminder();
-
-      private TaskSendReminder() {
-        super(new ElementId(ELEMENT_ID), BpmnElementType.SERVICE_TASK, "Send reminder");
-      }
-
-      @Override
-      public String getJobType() {
-        return ServiceTasks.SEND_REMINDER_DELEGATE;
-      }
-
-      @Override
-      public Next getNext() {
-        return new Next();
-      }
-
-      public static final class Next {
-        public SequenceFlows<EndEventReminderSent> endEventReminderSent() {
-          return SequenceFlows.single(new ElementId("Flow_send_to_reminderEnd"), EndEventReminderSent.INSTANCE);
+        public SequenceFlows<ServiceTaskOrderBike> serviceTaskOrderBike() {
+          return SequenceFlows.single(new ElementId("flow_prepareToOrder"), ServiceTaskOrderBike.INSTANCE);
         }
       }
     }

@@ -141,7 +141,7 @@ class TaskRepositoryTest(@Autowired private val tasks: TaskRepository) {
         processDefinitionKey = 3,
         processDefinitionId = "$domain-process",
         processDefinitionVersion = 1,
-        elementId = "checkOrder",
+        elementId = "userTask_checkOrder",
         tenantId = "<default>",
         domain = domain,
         businessId = "ORD-$userTaskKey",

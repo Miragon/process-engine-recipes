@@ -8,7 +8,7 @@ import java.util.List;
  * BPMN message names used to correlate messages to running process instances.
  */
 public final class Messages {
-  public static final MessageName BIKE_DELIVERED = new MessageName("BikeDelivered");
+  public static final MessageName BIKE_DELIVERED = new MessageName("bikeDelivered");
 
   private Messages() {
   }

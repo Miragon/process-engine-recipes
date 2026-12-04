@@ -31,11 +31,11 @@ Bike brought in → Check in bike → Diagnose bike → Repair bike → Check re
 
 | # | User task | Who | Modeler type | In the BPMN | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Check in bike (`checkInBike`) | Front desk | Generated Task Forms | `<camunda:formData>` with `frameNumber` (required) and `issueDescription` | CIB seven Tasklist |
-| 2 | Diagnose bike (`diagnoseBike`) | Mechanic | Camunda Forms | `camunda:formRef="diagnoseBike"`, `camunda:formRefBinding="deployment"` | CIB seven Tasklist (form-js) |
-| 3 | Repair bike (`repairBike`) | Mechanic | `<none>` | nothing | Mini frontend, found by `taskDefinitionKey` |
-| 4 | Check repair quality (`checkRepairQuality`) | Workshop lead | Embedded or External | `camunda:formKey="embedded:deployment:forms/check-repair-quality.html"` | CIB seven Tasklist |
-| 5 | Choose pickup slot (`choosePickupSlot`) | Customer | Embedded or External | `camunda:formKey="miravelo:choose-pickup-slot"` | Mini frontend, found by form key |
+| 1 | Check in bike (`userTask_checkInBike`) | Front desk | Generated Task Forms | `<camunda:formData>` with `frameNumber` (required) and `issueDescription` | CIB seven Tasklist |
+| 2 | Diagnose bike (`userTask_diagnoseBike`) | Mechanic | Camunda Forms | `camunda:formRef="diagnoseBike"`, `camunda:formRefBinding="deployment"` | CIB seven Tasklist (form-js) |
+| 3 | Repair bike (`userTask_repairBike`) | Mechanic | `<none>` | nothing | Mini frontend, found by `taskDefinitionKey` |
+| 4 | Check repair quality (`userTask_checkRepairQuality`) | Workshop lead | Embedded or External | `camunda:formKey="embedded:deployment:forms/check-repair-quality.html"` | CIB seven Tasklist |
+| 5 | Choose pickup slot (`userTask_choosePickupSlot`) | Customer | Embedded or External | `camunda:formKey="miravelo:choose-pickup-slot"` | Mini frontend, found by form key |
 
 The Modeler column is the "Type" field in the Forms group of the properties panel. Embedded and External share one entry; only the form key tells them apart. In the model itself, an annotation on each task names its form type and who renders it:
 
@@ -45,7 +45,7 @@ Why each type fits its role:
 
 - **Generated** for the front desk: two internal fields, built in a minute.
 - **Camunda Forms** for the diagnosis: a richer form (findings, parts, estimated cost) without frontend code.
-- **None** for the repair: the workshop app knows its task by its id `repairBike`. The model needs no key.
+- **None** for the repair: the workshop app knows its task by its id `userTask_repairBike`. The model needs no key.
 - **Embedded** for the quality check: it stands in for an existing legacy HTML checklist.
 - **External** for the customer: the model names the form `miravelo:choose-pickup-slot`. The customer portal looks it up in its registry, so other processes, such as delivering a new bike, can reuse the form.
 
@@ -82,7 +82,7 @@ Every response also contains `"contextPath": "/"`, the context path of the proce
 
 ![Camunda Form with findings, parts needed and estimated cost](images/2-diagnose-bike-camunda-form.png)
 
-**3 · Repair bike**: no form in the model. The mini frontend finds the form by the task definition key `repairBike`.
+**3 · Repair bike**: no form in the model. The mini frontend finds the form by the task definition key `userTask_repairBike`.
 
 ![Mini frontend with the repair form](images/3-repair-bike-frontend.png)
 
@@ -129,7 +129,7 @@ Open the CIB seven Tasklist at <http://localhost:8080/webapp> and log in with `d
 
 ## Taste test
 
-`./gradlew build` runs [`BikeRepairProcessTest`](src/test/java/io/miragon/miravelo/workshop/BikeRepairProcessTest.java). It starts `bikeRepair` from the exploded classes, the same situation as a start from the IDE. For each task it checks the form definition the engine returns: the two generated form fields, the deployed Camunda Form, no form at all, the deployed embedded HTML and the external form key. Then it completes the task and finally expects the process instance to be ended.
+`./gradlew build` runs [`BikeRepairProcessTest`](src/test/java/io/miragon/miravelo/workshop/BikeRepairProcessTest.java). It starts `bikeRepair` from the exploded classes, the same situation as a start from the IDE. For each task it checks the form definition the engine returns: the two generated form fields, the deployed Camunda Form, no form at all, the deployed embedded HTML and the external form key. Then it completes the task, executes the save point job behind it and finally expects the process instance to be ended.
 
 `./e2e.sh` checks the same from the jar and through the real UIs. It packages the jar, builds the frontend, starts both and runs [`e2e/forms.spec.ts`](e2e/forms.spec.ts). The spec opens tasks 1, 2 and 4 in the Tasklist and fills their forms, expects "Empty task" for tasks 3 and 5, completes those two through the mini frontend and expects the process instance to be completed. `UPDATE_SCREENSHOT=1 ./e2e.sh` refreshes the screenshots above.
 
@@ -162,6 +162,7 @@ To copy:
 - **The `id` inside the `.form` file must equal `formRef`.** `formRef` resolves by form id, not by file name. `diagnose-bike.form` works because its `id` is `diagnoseBike`.
 - **The Tasklist shows None and External tasks identically.** See above. If the people who work on such a task also use the Tasklist, tell them where the real UI is.
 - **Embedded forms run without AngularJS.** The new web client loads them with the forms SDK: `cam-variable-name`, `cam-variable-type` and `cam-script` work. `ng-*` and `uib-*` markup from old Camunda 7 Tasklist forms does not.
+- **Every task completion commits on its own.** The start event has `camunda:asyncBefore` and every user task `camunda:asyncAfter`, so a start returns at once and a completed task stays completed even if a later step fails. The next task appears a moment later, after the job executor ran the save point; the mini frontend and the e2e spec poll for it.
 - **`getFormKey()` is `null` for Camunda Forms.** A `formRef` lives in `getCamundaFormRef()`. Both need `initializeFormKeys()` on the task query.
 - **The web client needs a JWT secret and its engine URL.** Without `cibseven.webclient.authentication.jwtSecret` (at least 155 Base64 characters) the application does not start. Without `cibseven.webclient.engineRest.url` the login fails, because your own `application.yaml` hides the one the web client ships.
 - **`bootJar` fails with a duplicate `jaxb-core`.** The engine starter and the web client bring two JAXB implementations. Exclude `com.sun.xml.bind` from `runtimeClasspath`.

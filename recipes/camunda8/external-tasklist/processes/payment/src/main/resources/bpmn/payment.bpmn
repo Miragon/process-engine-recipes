@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="paymentDefinitions" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
   <bpmn:process id="payment-process" name="Payment" isExecutable="true">
-    <bpmn:startEvent id="paymentRequested" name="Payment requested">
-      <bpmn:outgoing>flowToCheckPayment</bpmn:outgoing>
+    <bpmn:startEvent id="startEvent_paymentRequested" name="Payment requested">
+      <bpmn:outgoing>flow_toCheckPayment</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:sequenceFlow id="flowToCheckPayment" sourceRef="paymentRequested" targetRef="checkPayment" />
-    <bpmn:userTask id="checkPayment" name="Check payment">
+    <bpmn:sequenceFlow id="flow_toCheckPayment" sourceRef="startEvent_paymentRequested" targetRef="userTask_checkPayment" />
+    <bpmn:userTask id="userTask_checkPayment" name="Check payment">
       <bpmn:extensionElements>
         <zeebe:userTask />
         <zeebe:formDefinition externalReference="check-payment@1" />
@@ -14,150 +14,150 @@
           <zeebe:header key="domain" value="payment" />
         </zeebe:taskHeaders>
       </bpmn:extensionElements>
-      <bpmn:incoming>flowToCheckPayment</bpmn:incoming>
-      <bpmn:outgoing>flowToReportPaymentResult</bpmn:outgoing>
+      <bpmn:incoming>flow_toCheckPayment</bpmn:incoming>
+      <bpmn:outgoing>flow_toReportPaymentResult</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:sequenceFlow id="flowToReportPaymentResult" sourceRef="checkPayment" targetRef="reportPaymentResult" />
-    <bpmn:serviceTask id="reportPaymentResult" name="Report payment result">
+    <bpmn:sequenceFlow id="flow_toReportPaymentResult" sourceRef="userTask_checkPayment" targetRef="serviceTask_reportPaymentResult" />
+    <bpmn:serviceTask id="serviceTask_reportPaymentResult" name="Report payment result">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="payment.report-result" retries="5" />
+        <zeebe:taskDefinition type="payment.reportResult" retries="5" />
       </bpmn:extensionElements>
-      <bpmn:incoming>flowToReportPaymentResult</bpmn:incoming>
-      <bpmn:outgoing>flowToPaymentChecked</bpmn:outgoing>
+      <bpmn:incoming>flow_toReportPaymentResult</bpmn:incoming>
+      <bpmn:outgoing>flow_toPaymentChecked</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="flowToPaymentChecked" sourceRef="reportPaymentResult" targetRef="paymentChecked" />
-    <bpmn:endEvent id="paymentChecked" name="Payment checked">
-      <bpmn:incoming>flowToPaymentChecked</bpmn:incoming>
+    <bpmn:sequenceFlow id="flow_toPaymentChecked" sourceRef="serviceTask_reportPaymentResult" targetRef="endEvent_paymentChecked" />
+    <bpmn:endEvent id="endEvent_paymentChecked" name="Payment checked">
+      <bpmn:incoming>flow_toPaymentChecked</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:boundaryEvent id="reminderDue" name="Reminder due" cancelActivity="false" attachedToRef="checkPayment">
-      <bpmn:outgoing>flowToSendPaymentReminder</bpmn:outgoing>
+    <bpmn:boundaryEvent id="event_reminderDue" name="Reminder due" cancelActivity="false" attachedToRef="userTask_checkPayment">
+      <bpmn:outgoing>flow_toSendPaymentReminder</bpmn:outgoing>
       <bpmn:timerEventDefinition id="reminderDueTimer">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">=reminderAfter</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:sequenceFlow id="flowToSendPaymentReminder" sourceRef="reminderDue" targetRef="sendPaymentReminder" />
-    <bpmn:serviceTask id="sendPaymentReminder" name="Send payment reminder">
+    <bpmn:sequenceFlow id="flow_toSendPaymentReminder" sourceRef="event_reminderDue" targetRef="serviceTask_sendPaymentReminder" />
+    <bpmn:serviceTask id="serviceTask_sendPaymentReminder" name="Send payment reminder">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="payment.send-reminder" />
+        <zeebe:taskDefinition type="payment.sendReminder" />
       </bpmn:extensionElements>
-      <bpmn:incoming>flowToSendPaymentReminder</bpmn:incoming>
-      <bpmn:outgoing>flowToReminderSent</bpmn:outgoing>
+      <bpmn:incoming>flow_toSendPaymentReminder</bpmn:incoming>
+      <bpmn:outgoing>flow_toReminderSent</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="flowToReminderSent" sourceRef="sendPaymentReminder" targetRef="reminderSent" />
-    <bpmn:endEvent id="reminderSent" name="Reminder sent">
-      <bpmn:incoming>flowToReminderSent</bpmn:incoming>
+    <bpmn:sequenceFlow id="flow_toReminderSent" sourceRef="serviceTask_sendPaymentReminder" targetRef="endEvent_reminderSent" />
+    <bpmn:endEvent id="endEvent_reminderSent" name="Reminder sent">
+      <bpmn:incoming>flow_toReminderSent</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:boundaryEvent id="dueDatePassed" name="Due date passed" attachedToRef="checkPayment">
-      <bpmn:outgoing>flowToMarkPaymentOverdue</bpmn:outgoing>
+    <bpmn:boundaryEvent id="event_dueDatePassed" name="Due date passed" attachedToRef="userTask_checkPayment">
+      <bpmn:outgoing>flow_toMarkPaymentOverdue</bpmn:outgoing>
       <bpmn:timerEventDefinition id="dueDatePassedTimer">
         <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">=overdueAfter</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:sequenceFlow id="flowToMarkPaymentOverdue" sourceRef="dueDatePassed" targetRef="markPaymentOverdue" />
-    <bpmn:serviceTask id="markPaymentOverdue" name="Mark payment overdue">
+    <bpmn:sequenceFlow id="flow_toMarkPaymentOverdue" sourceRef="event_dueDatePassed" targetRef="serviceTask_markPaymentOverdue" />
+    <bpmn:serviceTask id="serviceTask_markPaymentOverdue" name="Mark payment overdue">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="payment.mark-overdue" />
+        <zeebe:taskDefinition type="payment.markOverdue" />
       </bpmn:extensionElements>
-      <bpmn:incoming>flowToMarkPaymentOverdue</bpmn:incoming>
-      <bpmn:outgoing>flowToReportOverdueResult</bpmn:outgoing>
+      <bpmn:incoming>flow_toMarkPaymentOverdue</bpmn:incoming>
+      <bpmn:outgoing>flow_toReportOverdueResult</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="flowToReportOverdueResult" sourceRef="markPaymentOverdue" targetRef="reportOverdueResult" />
-    <bpmn:serviceTask id="reportOverdueResult" name="Report payment result">
+    <bpmn:sequenceFlow id="flow_toReportOverdueResult" sourceRef="serviceTask_markPaymentOverdue" targetRef="serviceTask_reportOverdueResult" />
+    <bpmn:serviceTask id="serviceTask_reportOverdueResult" name="Report payment result">
       <bpmn:extensionElements>
-        <zeebe:taskDefinition type="payment.report-result" retries="5" />
+        <zeebe:taskDefinition type="payment.reportResult" retries="5" />
       </bpmn:extensionElements>
-      <bpmn:incoming>flowToReportOverdueResult</bpmn:incoming>
-      <bpmn:outgoing>flowToPaymentOverdue</bpmn:outgoing>
+      <bpmn:incoming>flow_toReportOverdueResult</bpmn:incoming>
+      <bpmn:outgoing>flow_toPaymentOverdue</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="flowToPaymentOverdue" sourceRef="reportOverdueResult" targetRef="paymentOverdue" />
-    <bpmn:endEvent id="paymentOverdue" name="Payment overdue">
-      <bpmn:incoming>flowToPaymentOverdue</bpmn:incoming>
+    <bpmn:sequenceFlow id="flow_toPaymentOverdue" sourceRef="serviceTask_reportOverdueResult" targetRef="endEvent_paymentOverdue" />
+    <bpmn:endEvent id="endEvent_paymentOverdue" name="Payment overdue">
+      <bpmn:incoming>flow_toPaymentOverdue</bpmn:incoming>
     </bpmn:endEvent>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="paymentDiagram">
     <bpmndi:BPMNPlane id="paymentPlane" bpmnElement="payment-process">
-      <bpmndi:BPMNShape id="paymentRequested_di" bpmnElement="paymentRequested">
+      <bpmndi:BPMNShape id="startEvent_paymentRequested_di" bpmnElement="startEvent_paymentRequested">
         <dc:Bounds x="152" y="99" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="144" y="142" width="52" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="checkPayment_di" bpmnElement="checkPayment">
+      <bpmndi:BPMNShape id="userTask_checkPayment_di" bpmnElement="userTask_checkPayment">
         <dc:Bounds x="240" y="77" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="reportPaymentResult_di" bpmnElement="reportPaymentResult">
+      <bpmndi:BPMNShape id="serviceTask_reportPaymentResult_di" bpmnElement="serviceTask_reportPaymentResult">
         <dc:Bounds x="560" y="77" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="paymentChecked_di" bpmnElement="paymentChecked">
+      <bpmndi:BPMNShape id="endEvent_paymentChecked_di" bpmnElement="endEvent_paymentChecked">
         <dc:Bounds x="722" y="99" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="698" y="142" width="84" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="sendPaymentReminder_di" bpmnElement="sendPaymentReminder">
+      <bpmndi:BPMNShape id="serviceTask_sendPaymentReminder_di" bpmnElement="serviceTask_sendPaymentReminder">
         <dc:Bounds x="400" y="187" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="reminderSent_di" bpmnElement="reminderSent">
+      <bpmndi:BPMNShape id="endEvent_reminderSent_di" bpmnElement="endEvent_reminderSent">
         <dc:Bounds x="562" y="209" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="545" y="252" width="70" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="markPaymentOverdue_di" bpmnElement="markPaymentOverdue">
+      <bpmndi:BPMNShape id="serviceTask_markPaymentOverdue_di" bpmnElement="serviceTask_markPaymentOverdue">
         <dc:Bounds x="400" y="307" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="reportOverdueResult_di" bpmnElement="reportOverdueResult">
+      <bpmndi:BPMNShape id="serviceTask_reportOverdueResult_di" bpmnElement="serviceTask_reportOverdueResult">
         <dc:Bounds x="560" y="307" width="100" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="paymentOverdue_di" bpmnElement="paymentOverdue">
+      <bpmndi:BPMNShape id="endEvent_paymentOverdue_di" bpmnElement="endEvent_paymentOverdue">
         <dc:Bounds x="722" y="329" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="699" y="372" width="82" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="dueDatePassed_di" bpmnElement="dueDatePassed">
+      <bpmndi:BPMNShape id="event_dueDatePassed_di" bpmnElement="event_dueDatePassed">
         <dc:Bounds x="252" y="139" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="185" y="182" width="80" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="reminderDue_di" bpmnElement="reminderDue">
+      <bpmndi:BPMNShape id="event_reminderDue_di" bpmnElement="event_reminderDue">
         <dc:Bounds x="302" y="139" width="36" height="36" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="328" y="182" width="67" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="flowToCheckPayment_di" bpmnElement="flowToCheckPayment">
+      <bpmndi:BPMNEdge id="flow_toCheckPayment_di" bpmnElement="flow_toCheckPayment">
         <di:waypoint x="188" y="117" />
         <di:waypoint x="240" y="117" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowToReportPaymentResult_di" bpmnElement="flowToReportPaymentResult">
+      <bpmndi:BPMNEdge id="flow_toReportPaymentResult_di" bpmnElement="flow_toReportPaymentResult">
         <di:waypoint x="340" y="117" />
         <di:waypoint x="560" y="117" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowToPaymentChecked_di" bpmnElement="flowToPaymentChecked">
+      <bpmndi:BPMNEdge id="flow_toPaymentChecked_di" bpmnElement="flow_toPaymentChecked">
         <di:waypoint x="660" y="117" />
         <di:waypoint x="722" y="117" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowToSendPaymentReminder_di" bpmnElement="flowToSendPaymentReminder">
+      <bpmndi:BPMNEdge id="flow_toSendPaymentReminder_di" bpmnElement="flow_toSendPaymentReminder">
         <di:waypoint x="320" y="175" />
         <di:waypoint x="320" y="227" />
         <di:waypoint x="400" y="227" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowToReminderSent_di" bpmnElement="flowToReminderSent">
+      <bpmndi:BPMNEdge id="flow_toReminderSent_di" bpmnElement="flow_toReminderSent">
         <di:waypoint x="500" y="227" />
         <di:waypoint x="562" y="227" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowToMarkPaymentOverdue_di" bpmnElement="flowToMarkPaymentOverdue">
+      <bpmndi:BPMNEdge id="flow_toMarkPaymentOverdue_di" bpmnElement="flow_toMarkPaymentOverdue">
         <di:waypoint x="270" y="175" />
         <di:waypoint x="270" y="347" />
         <di:waypoint x="400" y="347" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowToReportOverdueResult_di" bpmnElement="flowToReportOverdueResult">
+      <bpmndi:BPMNEdge id="flow_toReportOverdueResult_di" bpmnElement="flow_toReportOverdueResult">
         <di:waypoint x="500" y="347" />
         <di:waypoint x="560" y="347" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="flowToPaymentOverdue_di" bpmnElement="flowToPaymentOverdue">
+      <bpmndi:BPMNEdge id="flow_toPaymentOverdue_di" bpmnElement="flow_toPaymentOverdue">
         <di:waypoint x="660" y="347" />
         <di:waypoint x="722" y="347" />
       </bpmndi:BPMNEdge>

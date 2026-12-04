@@ -37,7 +37,7 @@ class LeasingProcessAdapterTest {
         underTest.approveApplication("APP-1");
 
         verify(taskQuery).processInstanceBusinessKey("APP-1");
-        verify(taskQuery).taskDefinitionKey("Task_ApproveApplication");
+        verify(taskQuery).taskDefinitionKey("userTask_approveApplication");
         verify(taskService).complete("task-1");
     }
 
@@ -48,7 +48,7 @@ class LeasingProcessAdapterTest {
         underTest.prepareContract("APP-1");
 
         verify(taskQuery).processInstanceBusinessKey("APP-1");
-        verify(taskQuery).taskDefinitionKey("Task_PrepareContract");
+        verify(taskQuery).taskDefinitionKey("userTask_prepareContract");
         verify(taskService).complete("task-2");
     }
 
@@ -59,7 +59,7 @@ class LeasingProcessAdapterTest {
 
         assertThatThrownBy(() -> underTest.prepareContract("APP-1"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Task_PrepareContract");
+                .hasMessageContaining("userTask_prepareContract");
 
         verify(taskService, never()).complete(ArgumentMatchers.anyString());
     }
