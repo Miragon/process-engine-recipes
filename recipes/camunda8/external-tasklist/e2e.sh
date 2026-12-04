@@ -11,8 +11,8 @@ compose() {
 cleanup() {
   status=$?
   if [ "$status" -ne 0 ]; then
-    compose logs --no-color > e2e/stack.log 2>&1 || true
-    echo "The stack logs are in e2e/stack.log"
+    compose logs --no-color > "$recipe_dir/e2e/stack.log" 2>&1 || true
+    echo "The stack logs are in $recipe_dir/e2e/stack.log"
   fi
   [ -n "${KEEP_STACK:-}" ] || compose down -v
   exit "$status"
