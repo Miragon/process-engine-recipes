@@ -485,3 +485,26 @@ updates:
       agentic-orchestration-stack-docker-compose-security:
         applies-to: security-updates
         patterns: ['*']
+
+  - package-ecosystem: 'maven'
+    directory: '/recipes/cibseven/agentic-orchestration'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    ignore:
+      # LangChain4j follows the version that cibseven-connect-ai-agent brings, so both routes share one client.
+      - dependency-name: 'dev.langchain4j:*'
+    groups:
+      cibseven-agentic-orchestration-maven:
+        applies-to: version-updates
+        patterns: ['*']
+      cibseven-agentic-orchestration-maven-security:
+        applies-to: security-updates
+        patterns: ['*']

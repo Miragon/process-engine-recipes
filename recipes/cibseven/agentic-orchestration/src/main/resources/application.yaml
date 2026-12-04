@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:damage-report;DB_CLOSE_DELAY=-1
+
+llm:
+  base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+  api-key: ${OPENAI_API_KEY:}
+  model: ${LLM_MODEL:gpt-6-luna}
+
+camunda:
+  bpm:
+    admin-user:
+      id: demo
+      password: demo
+    filter:
+      create: All tasks
+    deployment-resource-pattern:
+      - classpath*:bpmn/*.bpmn
+
+cibseven:
+  webclient:
+    engineRest:
+      url: http://localhost:${server.port:8080}
+    authentication:
+      jwtSecret: OwHLff89cR2Lc1az/qHHC3iXHzmmmsFhsuSOswFIBIKUyfe32W7d79KKH3zFLBt2Vv1uwd00+q3A+X/GvnI/CZxJxZH60Xg7HRFvesQBVNuxsuiBFacq4wU1AwvmkV/QPGo8ITp0Vpw7AODCcCaAHe59F1AM2DKw
