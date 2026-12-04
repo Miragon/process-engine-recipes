@@ -1,0 +1,20 @@
+spring:
+  profiles:
+    default: shard-schemas
+  datasource:
+    url: jdbc:postgresql://${miravelo.postgres:localhost:5432}/miravelo
+    username: miravelo
+    password: miravelo
+  sql:
+    init:
+      mode: always
+
+camunda:
+  bpm:
+    admin-user:
+      id: demo
+      password: demo
+    filter:
+      create: All tasks
+    deployment-resource-pattern:
+      - classpath*:bpmn/*.bpmn

@@ -1,0 +1,6 @@
+name: cibseven-engine-sharding
+problem: Spread the process data of CIB seven across several schemas or databases, with one engine per shard and a router that sends every call to the engine that owns the process.
+engine: CIB seven 3.0
+language: Java
+java: "21"
+build: ./mvnw -B verify

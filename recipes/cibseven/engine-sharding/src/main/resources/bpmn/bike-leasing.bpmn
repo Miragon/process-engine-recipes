@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_bikeLeasing" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.40.0">
+  <bpmn:message id="Message_BikeDelivered" name="BikeDelivered" />
+  <bpmn:process id="bikeLeasingProcess" name="Bike leasing" isExecutable="true" camunda:historyTimeToLive="P30D">
+    <bpmn:startEvent id="StartEvent_applicationSubmitted" name="Application submitted">
+      <bpmn:outgoing>Flow_toCheckCredit</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_CheckCredit" name="Check credit" camunda:asyncBefore="true" camunda:delegateExpression="${checkCreditDelegate}">
+      <bpmn:incoming>Flow_toCheckCredit</bpmn:incoming>
+      <bpmn:outgoing>Flow_toApproveApplication</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Task_ApproveApplication" name="Approve application">
+      <bpmn:incoming>Flow_toApproveApplication</bpmn:incoming>
+      <bpmn:outgoing>Flow_toBikeDelivered</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="Event_BikeDelivered" name="Bike delivered">
+      <bpmn:incoming>Flow_toBikeDelivered</bpmn:incoming>
+      <bpmn:outgoing>Flow_toLeasingActive</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_bikeDelivered" messageRef="Message_BikeDelivered" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="EndEvent_leasingActive" name="Leasing active">
+      <bpmn:incoming>Flow_toLeasingActive</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_toCheckCredit" sourceRef="StartEvent_applicationSubmitted" targetRef="Task_CheckCredit" />
+    <bpmn:sequenceFlow id="Flow_toApproveApplication" sourceRef="Task_CheckCredit" targetRef="Task_ApproveApplication" />
+    <bpmn:sequenceFlow id="Flow_toBikeDelivered" sourceRef="Task_ApproveApplication" targetRef="Event_BikeDelivered" />
+    <bpmn:sequenceFlow id="Flow_toLeasingActive" sourceRef="Event_BikeDelivered" targetRef="EndEvent_leasingActive" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_bikeLeasing">
+    <bpmndi:BPMNPlane id="BPMNPlane_bikeLeasing" bpmnElement="bikeLeasingProcess">
+      <bpmndi:BPMNShape id="StartEvent_applicationSubmitted_di" bpmnElement="StartEvent_applicationSubmitted">
+        <dc:Bounds x="152" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="134" y="145" width="72" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckCredit_di" bpmnElement="Task_CheckCredit">
+        <dc:Bounds x="240" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ApproveApplication_di" bpmnElement="Task_ApproveApplication">
+        <dc:Bounds x="400" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_BikeDelivered_di" bpmnElement="Event_BikeDelivered">
+        <dc:Bounds x="562" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="545" y="145" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_leasingActive_di" bpmnElement="EndEvent_leasingActive">
+        <dc:Bounds x="662" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="645" y="145" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_toCheckCredit_di" bpmnElement="Flow_toCheckCredit">
+        <di:waypoint x="188" y="120" />
+        <di:waypoint x="240" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_toApproveApplication_di" bpmnElement="Flow_toApproveApplication">
+        <di:waypoint x="340" y="120" />
+        <di:waypoint x="400" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_toBikeDelivered_di" bpmnElement="Flow_toBikeDelivered">
+        <di:waypoint x="500" y="120" />
+        <di:waypoint x="562" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_toLeasingActive_di" bpmnElement="Flow_toLeasingActive">
+        <di:waypoint x="598" y="120" />
+        <di:waypoint x="662" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
