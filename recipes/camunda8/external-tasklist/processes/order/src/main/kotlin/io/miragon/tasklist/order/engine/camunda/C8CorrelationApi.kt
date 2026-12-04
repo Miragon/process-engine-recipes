@@ -13,7 +13,7 @@ import io.miragon.tasklist.order.engine.ProcessEngineRefused
 import java.util.concurrent.CompletableFuture
 
 /**
- * Correlates a message to the process instance that waits for it. The C8 adapter 2026.09.1 publishes messages
+ * Correlates a message to the process instance that waits for it. The C8 adapter 2026.11.1 publishes messages
  * instead, and Camunda keeps a published message for an hour when no instance waits yet. Correlating answers 404
  * right away, and the future fails with [NoMessageSubscription]. It runs in the caller's thread, so a
  * `@Transactional` caller rolls back.
