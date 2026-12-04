@@ -1,6 +1,6 @@
 # Contributing
 
-See [AGENTS.md](AGENTS.md) for the rules of a recipe. Use Conventional Commits; `CI gate` must be green.
+See [AGENTS.md](AGENTS.md) for the rules of a recipe. Use Conventional Commits; `CI gate` must be green. CI builds and tests only the recipes a change touches (all of them when `.github/workflows/build.yaml` changes), and every recipe once a night.
 
 ## Adding a recipe
 

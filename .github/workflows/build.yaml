@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Every recipe once a night, also those nothing changed: catches what breaks from outside, e.g. dates or downloads.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
 
 jobs:
   select-recipes:
@@ -16,10 +20,13 @@ jobs:
           fetch-depth: 0
       - id: select
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        # Only the recipes the change touches, so a recipe gates only its own changes. Without a known base
+        # (schedule, manual run) and for a change to this workflow, every recipe.
         run: |
           all=$(cd recipes && ls -d */*/ | sed 's|/$||')
-          if [ -z "$BASE_SHA" ] || git diff --name-only "$BASE_SHA" HEAD | grep -q '^\.github/'; then
+          if [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null \
+            || git diff --name-only "$BASE_SHA" HEAD | grep -qx '\.github/workflows/build\.yaml'; then
             selected=$all
           else
             selected=$(git diff --name-only "$BASE_SHA" HEAD | sed -n 's|^recipes/\([^/]*/[^/]*\)/.*|\1|p' | sort -u)
