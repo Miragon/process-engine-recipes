@@ -1,8 +1,8 @@
 package io.miragon.miravelo.damage.adapter.outbound.fake;
 
-import io.miragon.miravelo.damage.application.port.outbound.NextStepAdvisor;
-import io.miragon.miravelo.damage.domain.NextStep;
-import io.miragon.miravelo.damage.domain.NextStepDecision;
+import io.miragon.miravelo.damage.application.port.outbound.DamageTriage;
+import io.miragon.miravelo.damage.domain.Remedy;
+import io.miragon.miravelo.damage.domain.TriageDecision;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -18,25 +18,25 @@ import java.util.regex.Pattern;
  */
 @Component
 @Profile("!openai & !anthropic")
-public class FakeNextStepAdvisor implements NextStepAdvisor {
+public class FakeDamageTriage implements DamageTriage {
 
-    private static final Logger log = LoggerFactory.getLogger(FakeNextStepAdvisor.class);
+    private static final Logger log = LoggerFactory.getLogger(FakeDamageTriage.class);
     private static final Pattern IRREPARABLE_PART = Pattern.compile("\\bframe\\b");
     private static final Pattern REPAIRABLE_PART = Pattern.compile("\\b(brakes?|chain|tyres?|tires?|lights?|gears?|saddle)\\b");
 
-    public FakeNextStepAdvisor() {
-        log.warn("FakeNextStepAdvisor decides the next step by keywords. Activate the profile openai or anthropic to ask an LLM.");
+    public FakeDamageTriage() {
+        log.warn("FakeDamageTriage decides the remedy by keywords. Activate the profile openai or anthropic to ask an LLM.");
     }
 
     @Override
-    public NextStepDecision chooseNextStep(String coverage, String damageReport) {
+    public TriageDecision triage(String coverage, String damageReport) {
         var report = Objects.requireNonNullElse(damageReport, "").toLowerCase(Locale.ROOT);
         if (IRREPARABLE_PART.matcher(report).find()) {
-            return new NextStepDecision(NextStep.ORDER_REPLACEMENT_BIKE, "Fake advisor: the report mentions the frame.");
+            return new TriageDecision(Remedy.REPLACEMENT_BIKE, "Fake triage: the report mentions the frame.");
         }
         if (REPAIRABLE_PART.matcher(report).find()) {
-            return new NextStepDecision(NextStep.BOOK_REPAIR, "Fake advisor: the report names a part the workshop repairs.");
+            return new TriageDecision(Remedy.REPAIR, "Fake triage: the report names a part the workshop repairs.");
         }
-        return new NextStepDecision(NextStep.ASK_SERVICE_TEAM, "Fake advisor: the report names no part it knows.");
+        return new TriageDecision(Remedy.SERVICE_TEAM, "Fake triage: the report names no part it knows.");
     }
 }

@@ -3,21 +3,21 @@ package io.miragon.miravelo.damage.adapter.outbound.llm;
 import dev.langchain4j.model.anthropic.AnthropicChatModel;
 import dev.langchain4j.model.chat.Capability;
 import dev.langchain4j.model.openai.OpenAiChatModel;
-import io.miragon.miravelo.damage.application.port.outbound.NextStepAdvisor;
+import io.miragon.miravelo.damage.application.port.outbound.DamageTriage;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 /**
- * One {@link LlmNextStepAdvisor} per provider profile; both ask for the answer as JSON schema.
+ * One {@link LlmDamageTriage} per provider profile; both ask for the answer as JSON schema.
  */
 @Configuration
-public class LlmAdvisorConfiguration {
+public class LlmDamageTriageConfiguration {
 
     @Bean
     @Profile("openai")
-    public NextStepAdvisor openAiNextStepAdvisor(OpenAiProperties openAi) {
-        return new LlmNextStepAdvisor(OpenAiChatModel.builder()
+    public DamageTriage openAiDamageTriage(OpenAiProperties openAi) {
+        return new LlmDamageTriage(OpenAiChatModel.builder()
                 .baseUrl(openAi.baseUrl())
                 .apiKey(openAi.apiKey())
                 .modelName(openAi.model())
@@ -28,8 +28,8 @@ public class LlmAdvisorConfiguration {
 
     @Bean
     @Profile("anthropic")
-    public NextStepAdvisor anthropicNextStepAdvisor(AnthropicProperties anthropic) {
-        return new LlmNextStepAdvisor(AnthropicChatModel.builder()
+    public DamageTriage anthropicDamageTriage(AnthropicProperties anthropic) {
+        return new LlmDamageTriage(AnthropicChatModel.builder()
                 .baseUrl(anthropic.baseUrl())
                 .apiKey(anthropic.apiKey())
                 .modelName(anthropic.model())

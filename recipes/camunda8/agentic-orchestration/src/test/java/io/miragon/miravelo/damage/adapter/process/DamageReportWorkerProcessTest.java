@@ -10,7 +10,7 @@ import java.util.Map;
 import static io.camunda.process.test.api.CamundaAssert.assertThat;
 
 /**
- * Runs the worker route with {@code FakeNextStepAdvisor}, the advisor of the default profile: the process is tested
+ * Runs the worker route with {@code FakeDamageTriage}, the triage of the default profile: the process is tested
  * without a model. The LLM adapters have tests of their own.
  */
 @ProcessTest
@@ -24,10 +24,10 @@ class DamageReportWorkerProcessTest {
         var damageReport = startDamageReport("The rear brake is broken.");
 
         assertThat(damageReport).isCompleted()
-                .hasCompletedElementsInOrder("serviceTask_lookUpContract", "serviceTask_chooseNextStep",
+                .hasCompletedElementsInOrder("serviceTask_lookUpContract", "serviceTask_triageDamage",
                         "serviceTask_bookRepair", "endEvent_damageReportHandled")
                 .hasNotActivatedElements("serviceTask_orderReplacementBike", "userTask_assessDamage")
-                .hasVariable("nextStep", "BOOK_REPAIR")
+                .hasVariable("remedy", "REPAIR")
                 .hasVariable("repairOrderId", "REPAIR-C-4711");
     }
 
@@ -48,7 +48,7 @@ class DamageReportWorkerProcessTest {
         assertThat(damageReport).isActive()
                 .hasActiveElements("userTask_assessDamage")
                 .hasNotActivatedElements("serviceTask_bookRepair", "serviceTask_orderReplacementBike")
-                .hasVariable("nextStep", "ASK_SERVICE_TEAM");
+                .hasVariable("remedy", "SERVICE_TEAM");
     }
 
     private ProcessInstanceEvent startDamageReport(String report) {

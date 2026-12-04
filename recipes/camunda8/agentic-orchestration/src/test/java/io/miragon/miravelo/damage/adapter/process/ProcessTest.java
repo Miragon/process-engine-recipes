@@ -10,7 +10,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Starts the application against a Camunda engine in a container, with the AI Agent connector pointed at {@link FakeLlm} and the own worker on the fake advisor.
+ * Starts the application against a Camunda engine in a container, with the AI Agent connector pointed at {@link FakeLlm} and the own worker on the fake triage.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)

@@ -1,7 +1,7 @@
 server:
   port: 8085
 
-# Without a profile, the own worker asks FakeNextStepAdvisor. With the profile openai or anthropic it asks that API.
+# Without a profile, the own worker asks FakeDamageTriage. With the profile openai or anthropic it asks that API.
 # The AI Agent connector always calls the OpenAI-compatible API in llm.openai.
 llm:
   openai:
