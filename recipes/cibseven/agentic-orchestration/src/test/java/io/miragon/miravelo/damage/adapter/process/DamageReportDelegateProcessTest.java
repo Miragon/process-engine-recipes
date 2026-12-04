@@ -11,11 +11,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Map;
 
-import static io.miragon.miravelo.damage.adapter.process.FakeLlm.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.cibseven.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
 import static org.cibseven.bpm.engine.test.assertions.bpmn.BpmnAwareTests.init;
 
+/**
+ * Runs the delegate route with {@code FakeNextStepAdvisor}, the advisor of the default profile: the process is tested
+ * without a model. The LLM adapters have tests of their own.
+ */
 @ProcessTest
 class DamageReportDelegateProcessTest {
 
@@ -37,10 +40,7 @@ class DamageReportDelegateProcessTest {
     }
 
     @Test
-    void modelChoosesRepair() {
-        FakeLlm.answersInOrder(
-                text("{\"nextStep\": \"BOOK_REPAIR\", \"reason\": \"A broken brake can be repaired and is covered.\"}"));
-
+    void repairablePartIsRepaired() {
         var damageReport = startDamageReport("The rear brake is broken.");
         ProcessJobs.runUntilIdle(managementService, damageReport);
 
@@ -48,18 +48,12 @@ class DamageReportDelegateProcessTest {
                 .hasPassedInOrder("serviceTask_lookUpContract", "serviceTask_chooseNextStep", "serviceTask_bookRepair",
                         "endEvent_damageReportHandled")
                 .hasNotPassed("serviceTask_orderReplacementBike", "userTask_assessDamage");
+        assertThat(variable(damageReport, "nextStep")).isEqualTo("BOOK_REPAIR");
         assertThat(variable(damageReport, "repairOrderId")).isEqualTo("REPAIR-C-4711");
-        assertThat(variable(damageReport, "nextStepReason")).isEqualTo("A broken brake can be repaired and is covered.");
-        assertThat(FakeLlm.requestBodies().getFirst())
-                .contains("\"json_schema\"")
-                .contains("<report>The rear brake is broken.</report>");
     }
 
     @Test
-    void modelChoosesReplacementBike() {
-        FakeLlm.answersInOrder(
-                text("{\"nextStep\": \"ORDER_REPLACEMENT_BIKE\", \"reason\": \"A cracked frame cannot be repaired.\"}"));
-
+    void damagedFrameGetsAReplacementBike() {
         var damageReport = startDamageReport("The frame is cracked.");
         ProcessJobs.runUntilIdle(managementService, damageReport);
 
@@ -70,15 +64,13 @@ class DamageReportDelegateProcessTest {
     }
 
     @Test
-    void modelHandsUnclearReportToTheServiceTeam() {
-        FakeLlm.answersInOrder(
-                text("{\"nextStep\": \"ASK_SERVICE_TEAM\", \"reason\": \"The report does not say what is damaged.\"}"));
-
+    void unclearReportGoesToTheServiceTeam() {
         var damageReport = startDamageReport("Please call me back.");
         ProcessJobs.runUntilIdle(managementService, damageReport);
 
         assertThat(damageReport).isWaitingAt("userTask_assessDamage")
                 .hasNotPassed("serviceTask_bookRepair", "serviceTask_orderReplacementBike");
+        assertThat(variable(damageReport, "nextStep")).isEqualTo("ASK_SERVICE_TEAM");
     }
 
     private ProcessInstance startDamageReport(String report) {

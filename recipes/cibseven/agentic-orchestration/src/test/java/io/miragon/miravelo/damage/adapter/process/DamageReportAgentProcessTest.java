@@ -90,6 +90,7 @@ class DamageReportAgentProcessTest {
                 .hasPassedInOrder("lookUpContract", "assessDamage", "orderReplacementBike", "endEvent_damageReportHandled")
                 .hasNotPassed("bookRepair", "userTask_reviewAgentResult");
         assertThat(variable(damageReport, "replacementOrderId")).isEqualTo("REPLACEMENT-C-4711");
+        assertThat(FakeLlm.requestBodies().get(3)).contains("No, the frame is cracked. Order a replacement bike.");
     }
 
     @Test
@@ -105,6 +106,21 @@ class DamageReportAgentProcessTest {
                 .hasNotPassed("bookRepair", "orderReplacementBike", "assessDamage");
         assertThat(runtimeService.getVariable(damageReport.getId(), "agentOutput_outcome")).isEqualTo("ended");
         assertThat(runtimeService.getVariable(damageReport.getId(), "agentOutput")).isEqualTo("The report does not say what is damaged.");
+    }
+
+    @Test
+    void agentThatCompletesWithoutBookingHandsTheCaseToAPerson() {
+        FakeLlm.answersInOrder(
+                toolCall("lookUpContract", "{}"),
+                toolCall("completeScope", "{}"),
+                text("Repair booked."));
+
+        var damageReport = startDamageReport("The rear brake is broken.");
+        ProcessJobs.runUntilIdle(managementService, damageReport);
+
+        assertThat(damageReport).isWaitingAt("userTask_reviewAgentResult")
+                .hasNotPassed("bookRepair", "orderReplacementBike");
+        assertThat(runtimeService.getVariable(damageReport.getId(), "agentOutput_outcome")).isEqualTo("completed");
     }
 
     private ProcessInstance startDamageReport(String report) {

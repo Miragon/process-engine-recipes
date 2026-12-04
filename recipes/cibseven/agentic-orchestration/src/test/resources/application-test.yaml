@@ -2,7 +2,3 @@ camunda:
   bpm:
     job-execution:
       enabled: false
-
-llm:
-  api-key: test-key
-  model: test-model
