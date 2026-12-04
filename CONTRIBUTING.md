@@ -1,6 +1,6 @@
 # Contributing
 
-See [AGENTS.md](AGENTS.md) for the rules of a recipe. Use Conventional Commits; `CI gate` must be green. CI builds and tests only the recipes a change touches (all of them when `.github/workflows/build.yaml` changes), and every recipe once a night.
+See [AGENTS.md](AGENTS.md) for the rules of a recipe. Use Conventional Commits; `CI gate` must be green. CI builds and tests only the recipes a change touches (all of them when `.github/workflows/build.yaml` or the BPMN lint toolchain changes), and every recipe once a night.
 
 ## Adding a recipe
 
@@ -9,6 +9,17 @@ See [AGENTS.md](AGENTS.md) for the rules of a recipe. Use Conventional Commits; 
 3. Add its isolated blocks to `.github/dependabot.yml`, labelled `recipe:<name>`.
 4. Add yourself to `.github/CODEOWNERS` as owner of the recipe's path only, for example `/recipes/<engine>/<problem>/ @you`. The recipe is yours to review and keep up to date.
 5. Run `scripts/generate-idea-config.sh`, so IntelliJ imports the recipe's build when the repository root is opened.
+
+## Linting BPMN models
+
+Every recipe with BPMN models lints them with [bpmnlint](https://github.com/bpmn-io/bpmnlint) and the [Miragon rules](https://miragon.github.io/bpmnlint-rules/) in their `strict` preset, so a model gets the same ids, worker topics, message names, save points and layout wherever it is drawn. The recipe's `.bpmnlintrc` extends that preset plus the deployability rules of its engine: `camunda-platform-7-24` for Camunda 7 and CIB seven, `camunda-cloud-8-10` for Camunda 8. Turn a rule off there only for a reason the recipe documents next to it.
+
+```bash
+scripts/lint-bpmn.sh recipes/<engine>/<problem>   # one recipe
+scripts/lint-bpmn.sh                              # every recipe
+```
+
+The script installs the pinned toolchain from `scripts/bpmnlint` on its first run and needs Node.js 22 or later. Models under `src/test/` are test fixtures and are not linted. CI runs the script for every recipe a change touches.
 
 ## Opening the repository in IntelliJ
 

@@ -1,0 +1,9 @@
+{
+  "name": "process-engine-recipes-bpmnlint",
+  "private": true,
+  "description": "The bpmnlint toolchain scripts/lint-bpmn.sh runs against every recipe's .bpmnlintrc.",
+  "devDependencies": {
+    "@miragon/bpmnlint-plugin-rules": "0.26.0",
+    "bpmnlint": "12.2.0"
+  }
+}

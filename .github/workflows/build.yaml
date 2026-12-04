@@ -22,11 +22,11 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         # Only the recipes the change touches, so a recipe gates only its own changes. Without a known base
-        # (schedule, manual run) and for a change to this workflow, every recipe.
+        # (schedule, manual run) and for a change to this workflow or the BPMN lint toolchain, every recipe.
         run: |
           all=$(cd recipes && ls -d */*/ | sed 's|/$||')
           if [ -z "$BASE_SHA" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null \
-            || git diff --name-only "$BASE_SHA" HEAD | grep -qx '\.github/workflows/build\.yaml'; then
+            || git diff --name-only "$BASE_SHA" HEAD | grep -qxE '\.github/workflows/build\.yaml|scripts/lint-bpmn\.sh|scripts/bpmnlint/.*'; then
             selected=$all
           else
             selected=$(git diff --name-only "$BASE_SHA" HEAD | sed -n 's|^recipes/\([^/]*/[^/]*\)/.*|\1|p' | sort -u)
@@ -51,6 +51,14 @@ jobs:
         run: |
           echo "JAVA_VERSION=$(yq -r .java recipe.yaml)" >> "$GITHUB_ENV"
           echo "BUILD_COMMAND=$(yq -r .build recipe.yaml)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: scripts/bpmnlint/package-lock.json
+      - name: Lint BPMN models
+        working-directory: .
+        run: scripts/lint-bpmn.sh recipes/${{ matrix.recipe }}
       - uses: actions/setup-java@v6
         with:
           java-version: ${{ env.JAVA_VERSION }}
