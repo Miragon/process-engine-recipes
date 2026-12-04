@@ -6,7 +6,7 @@ import { ChoosePickupSlotForm } from "./choose-pickup-slot-form";
 type TaskForm = ComponentType<{ task: OpenTask }>;
 
 const formsByTaskDefinitionKey: Record<string, TaskForm> = {
-  repairBike: RepairBikeForm,
+  userTask_repairBike: RepairBikeForm,
 };
 
 const formsByKey: Record<string, TaskForm> = {
