@@ -10,12 +10,12 @@ You run several process applications on one Camunda 8 cluster, each with its own
 
 | Component | Version |
 | --- | --- |
-| Camunda 8 (orchestration cluster) | 8.10.9 |
+| Camunda 8 (orchestration cluster) | 8.10.10 |
 | Elasticsearch (Camunda's secondary storage) | 9.5.6 |
 | PostgreSQL | 18.6 |
 | Java | 25 |
-| Spring Boot / Kotlin | 4.1.2 / 2.4.21 |
-| Process Engine API (bpm-crafters) / its C8 adapter, core | 1.7 / 2026.09.1 |
+| Spring Boot / Kotlin | 4.2.0 / 2.4.21 |
+| Process Engine API (bpm-crafters) / its C8 adapter, core | 1.8 / 2026.11.1 |
 | React / JSON Forms / nginx (tasklist) | 19.3 / 3.8 / 1.31.8 |
 | Node.js (downloaded by the build) / Playwright | 26.13.0 / 1.64.1 |
 
@@ -73,7 +73,7 @@ curl -s -X POST -H 'Content-Type: application/json' localhost:8081/api/v1/orders
 
 ## Taste test
 
-`./mvnw -B verify` (the `build` of `recipe.yaml`) runs the contract tests of the provider API, the projection tests on PostgreSQL, one Camunda Process Test class per service against Camunda 8.10.9 in Testcontainers, the OpenAPI documents in `docs/api` against the code, and lint, type check, tests and build of the tasklist and the micro-frontend.
+`./mvnw -B verify` (the `build` of `recipe.yaml`) runs the contract tests of the provider API, the projection tests on PostgreSQL, one Camunda Process Test class per service against Camunda 8.10.10 in Testcontainers, the OpenAPI documents in `docs/api` against the code, and lint, type check, tests and build of the tasklist and the micro-frontend.
 
 `./e2e.sh` builds everything, starts the stack and runs the Playwright specs:
 
@@ -105,7 +105,7 @@ The task manager's settings are in `taskmanager/src/main/resources/application.y
 - **A process instance modification does not trigger `canceling`.** The reconciler closes such tasks after about `interval` + `lag`, with more than `batch-size` open tasks after a few rounds; a completion attempt finds them gone at once.
 - **Camunda's search lags about a second** behind, also for the BPMN XML and the listener registration. Only the reconciler, the background load of BPMN XML and the form reference lookup read it.
 - **The task manager does not use the Process Engine API.** The API has no blocking listener with job keys, no claim and no search, so the task manager keeps the Camunda client in its package `camunda`, behind three ports.
-- **The C8 adapter 2026.09.1 has three gaps that `engine.camunda` fills.** It drops the business ID on start, it publishes messages instead of correlating them (an early payment result would wait an hour instead of getting `503`), and it keeps no handle to close its job workers. The adapter's Spring Boot starter is not used, and `process-engine-worker` needs Spring Boot 3.5, so a small `ServiceTaskWorkers` helper answers the jobs.
+- **The C8 adapter 2026.11.1 has gaps that `engine.camunda` fills.** It drops the business ID on start, and it publishes messages instead of correlating them (an early payment result would wait an hour instead of getting `503`). Its job workers stay bound to the one client the adapter was built with, while Camunda Process Test starts a client per test. The adapter's Spring Boot starter is not used, and `process-engine-worker` needs Spring Boot 3.5, so a small `ServiceTaskJobWorkers` helper opens the workers per client and answers the jobs.
 - **Camunda keys exceed JavaScript's safe integers.** Every API of the recipe sends them as strings.
 - **The Camunda client brings Apache HttpClient 5,** which a `RestClient` picks by default and which silently repeats a request that got `503`. The services use the JDK HTTP client.
 - **springdoc reads Kotlin nullability through Jackson 2.** Without `com.fasterxml.jackson.module:jackson-module-kotlin` at runtime, the OpenAPI documents mark no field as required.

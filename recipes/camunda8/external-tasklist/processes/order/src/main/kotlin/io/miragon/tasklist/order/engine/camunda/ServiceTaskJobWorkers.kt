@@ -18,7 +18,7 @@ import java.time.Duration
 /**
  * Opens a job worker per service task subscription when a Camunda client starts and closes them when it stops, as
  * Camunda's `@JobWorker` does: once in production, once per test under Camunda Process Test. The C8 adapter's own
- * delivery opens its workers once and keeps no handle to close them, so they would keep fetching jobs during shutdown.
+ * delivery opens its workers once for the client it was built with, so they would not follow a client that restarts.
  */
 @Component
 @ConditionalOnProperty("camunda.client.worker.defaults.enabled", havingValue = "true", matchIfMissing = true)
