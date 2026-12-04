@@ -22,6 +22,7 @@ Most engine material shows how to use an engine. The harder questions come later
 | Every user task form type side by side | [`cibseven-user-task-forms`](recipes/cibseven/user-task-forms/README.md) | CIB seven 3.0 | Java |
 | Process tests with real delegates, natively and behavior-driven | [`cibseven-embedded-process-tests`](recipes/cibseven/embedded-process-tests/README.md) | CIB seven 3.0 | Java |
 | Engine plugin that streams process events to an event bus | [`cibseven-engine-plugin-history-events`](recipes/cibseven/engine-plugin-history-events/README.md) | CIB seven 3.0 | Java |
+| Spread process data across several schemas or databases, one engine per shard | [`cibseven-engine-sharding`](recipes/cibseven/engine-sharding/README.md) | CIB seven 3.0 | Java |
 | One tasklist for the user tasks of several process applications | [`camunda8-external-tasklist`](recipes/camunda8/external-tasklist/README.md) | Camunda 8.10 | Kotlin |
 
 Looking for an older showcase? They are preserved at the tag [`archive/showcases-2026`](https://github.com/Miragon/process-engine-recipes/tree/archive/showcases-2026).

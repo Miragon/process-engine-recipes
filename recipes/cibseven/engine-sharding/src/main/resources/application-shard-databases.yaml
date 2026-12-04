@@ -1,0 +1,23 @@
+camunda:
+  bpm:
+    process-engine-name: north
+
+miravelo:
+  sharding:
+    regions:
+      north: north
+      south: south
+      west: west
+    shards:
+      north:
+        url: jdbc:postgresql://${miravelo.postgres:localhost:5432}/engine_north
+        username: miravelo
+        password: miravelo
+      south:
+        url: jdbc:postgresql://${miravelo.postgres:localhost:5432}/engine_south
+        username: miravelo
+        password: miravelo
+      west:
+        url: jdbc:postgresql://${miravelo.postgres:localhost:5432}/engine_west
+        username: miravelo
+        password: miravelo

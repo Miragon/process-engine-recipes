@@ -7,6 +7,7 @@
         <option value="$PROJECT_DIR$/recipes/camunda8/external-tasklist/pom.xml" />
         <option value="$PROJECT_DIR$/recipes/cibseven/embedded-process-tests/pom.xml" />
         <option value="$PROJECT_DIR$/recipes/cibseven/engine-plugin-history-events/pom.xml" />
+        <option value="$PROJECT_DIR$/recipes/cibseven/engine-sharding/pom.xml" />
       </list>
     </option>
   </component>

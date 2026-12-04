@@ -384,3 +384,49 @@ updates:
       engine-plugin-history-events-docker-compose-security:
         applies-to: security-updates
         patterns: ['*']
+
+  - package-ecosystem: 'maven'
+    directory: '/recipes/cibseven/engine-sharding'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+      - 'recipe:cibseven-engine-sharding'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    groups:
+      engine-sharding-maven:
+        applies-to: version-updates
+        patterns: ['*']
+      engine-sharding-maven-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  - package-ecosystem: 'docker-compose'
+    directory: '/recipes/cibseven/engine-sharding/stack'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+      - 'recipe:cibseven-engine-sharding'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    ignore:
+      # A new PostgreSQL major needs a dump and restore of existing volumes; moving to it is a decision, not a bump.
+      - dependency-name: 'postgres'
+        update-types: ['version-update:semver-major']
+    groups:
+      engine-sharding-docker-compose:
+        applies-to: version-updates
+        patterns: ['*']
+      engine-sharding-docker-compose-security:
+        applies-to: security-updates
+        patterns: ['*']

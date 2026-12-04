@@ -1,0 +1,15 @@
+camunda:
+  bpm:
+    process-engine-name: default
+
+miravelo:
+  sharding:
+    regions:
+      north: default
+      south: default
+      west: default
+    shards:
+      default:
+        url: jdbc:postgresql://${miravelo.postgres:localhost:5432}/engine
+        username: miravelo
+        password: miravelo
