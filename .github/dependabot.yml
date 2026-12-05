@@ -433,3 +433,55 @@ updates:
       engine-sharding-docker-compose-security:
         applies-to: security-updates
         patterns: ['*']
+
+  - package-ecosystem: 'maven'
+    directory: '/recipes/camunda8/agentic-orchestration'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    ignore:
+      # A Camunda minor or major upgrade is a migration of the recipe, not a dependency bump.
+      - dependency-name: 'io.camunda:*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'io.camunda.connector:*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # LangChain4j follows the version that connector-agentic-ai brings, so the classpath holds one LangChain4j.
+      - dependency-name: 'dev.langchain4j:*'
+    groups:
+      agentic-orchestration-maven:
+        applies-to: version-updates
+        patterns: ['*']
+      agentic-orchestration-maven-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  - package-ecosystem: 'docker-compose'
+    directory: '/recipes/camunda8/agentic-orchestration/stack'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    ignore:
+      # A Camunda minor or major upgrade is a migration of the recipe, not a dependency bump.
+      - dependency-name: 'camunda/camunda'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+    groups:
+      agentic-orchestration-stack-docker-compose:
+        applies-to: version-updates
+        patterns: ['*']
+      agentic-orchestration-stack-docker-compose-security:
+        applies-to: security-updates
+        patterns: ['*']
