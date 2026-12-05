@@ -440,7 +440,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda8-agentic-orchestration'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
@@ -469,7 +468,6 @@ updates:
       interval: 'monthly'
     labels:
       - 'dependencies'
-      - 'recipe:camunda8-agentic-orchestration'
     rebase-strategy: 'auto'
     commit-message:
       prefix: 'chore'
