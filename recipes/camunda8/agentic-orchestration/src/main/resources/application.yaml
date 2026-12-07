@@ -1,0 +1,32 @@
+server:
+  port: 8085
+
+# The own worker asks Ollama, or Claude with the profile anthropic. The AI Agent connector always asks Ollama.
+llm:
+  # Ollama serves the OpenAI-compatible API under /v1; another server with that API works here too.
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434/v1}
+    model: ${OLLAMA_MODEL:qwen3.8:27b}
+    # Ollama ignores the key, but the AI Agent connector requires one.
+    api-key: ${OLLAMA_API_KEY:ollama}
+    # A large model on a CPU answers slowly; LangChain4j would give up after 60 seconds.
+    timeout: ${OLLAMA_TIMEOUT:3m}
+  anthropic:
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com/v1/}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+
+# The AI Agent connector reads {{secrets.LLM_BASE_URL}} from SECRET_LLM_BASE_URL.
+SECRET_LLM_BASE_URL: ${llm.ollama.base-url}
+SECRET_LLM_API_KEY: ${llm.ollama.api-key}
+SECRET_LLM_MODEL: ${llm.ollama.model}
+
+camunda:
+  client:
+    mode: self-managed
+    rest-address: http://localhost:8080
+    grpc-address: http://localhost:26500
+  # Only outbound connectors: the agent and no inbound connectors.
+  connector:
+    polling:
+      enabled: false

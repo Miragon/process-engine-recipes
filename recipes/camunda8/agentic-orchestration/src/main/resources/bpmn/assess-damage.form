@@ -1,0 +1,30 @@
+{
+  "id": "assess-damage",
+  "type": "default",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "schemaVersion": 18,
+  "components": [
+    {
+      "id": "field_damageReport",
+      "key": "damageReport",
+      "label": "What the customer reports",
+      "type": "textarea",
+      "readonly": true
+    },
+    {
+      "id": "field_question",
+      "key": "question",
+      "label": "Question to the service team",
+      "type": "textarea",
+      "readonly": true
+    },
+    {
+      "id": "field_assessment",
+      "key": "assessment",
+      "label": "How the damage is handled",
+      "type": "textarea",
+      "validate": { "required": true }
+    }
+  ]
+}
