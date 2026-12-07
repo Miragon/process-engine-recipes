@@ -10,7 +10,7 @@
       </bpmn:extensionElements>
       <bpmn:outgoing>flow_damageReportedToHandleDamageReport</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:adHocSubProcess id="subProcess_handleDamageReport" name="Handle damage report" camunda:asyncBefore="true">
+    <bpmn:adHocSubProcess id="subProcess_handleDamageReport" name="Handle damage report" camunda:asyncBefore="true" camunda:modelerTemplate="org.cibseven.connect.ai.agent.AdHocSubProcess" camunda:modelerTemplateVersion="1">
       <bpmn:documentation>An AI agent decides which of the activities inside to start, and when the work is done.</bpmn:documentation>
       <bpmn:extensionElements>
         <camunda:connector>
