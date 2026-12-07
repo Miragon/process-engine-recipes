@@ -26,13 +26,14 @@ public class LlmDamageTriageConfiguration {
                 .baseUrl(ollama.baseUrl())
                 .apiKey(ollama.apiKey())
                 .modelName(ollama.model())
+                .timeout(ollama.timeout())
                 .supportedCapabilities(Capability.RESPONSE_FORMAT_JSON_SCHEMA)
                 .strictJsonSchema(true)
                 .build());
     }
 
     @Bean
-    @Profile("anthropic")
+    @Profile("anthropic & !fake")
     public DamageTriage anthropicDamageTriage(AnthropicProperties anthropic) {
         return new LlmDamageTriage(AnthropicChatModel.builder()
                 .baseUrl(anthropic.baseUrl())

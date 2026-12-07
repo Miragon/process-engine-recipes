@@ -100,6 +100,7 @@ Stop the stack with `docker compose -f stack/docker-compose.yml down -v`.
 | --- | --- | --- |
 | `spring.profiles.active` | unset | Ollama; `anthropic` switches your own worker to Claude |
 | `llm.ollama.base-url`, `.model`, `.api-key` | `OLLAMA_*`, else `http://localhost:11434/v1`, `qwen3.8:27b`, `ollama` | an OpenAI-compatible server for the connector, and for your own worker without a profile |
+| `llm.ollama.timeout` | `OLLAMA_TIMEOUT`, else `3m` | how long your own worker waits for one answer; raise it for a large model on a CPU |
 | `llm.anthropic.*` | `ANTHROPIC_*`, model `claude-haiku-5-5` | the profile `anthropic` |
 | `camunda.client.*` | `localhost:8080` and `26500` | the Camunda cluster |
 

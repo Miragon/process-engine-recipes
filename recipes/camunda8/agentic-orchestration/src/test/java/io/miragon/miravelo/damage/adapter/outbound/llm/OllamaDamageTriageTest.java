@@ -1,10 +1,13 @@
 package io.miragon.miravelo.damage.adapter.outbound.llm;
 
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.miragon.miravelo.damage.application.port.outbound.DamageTriage;
 import io.miragon.miravelo.damage.domain.NextStep;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+
+import java.time.Duration;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.notContaining;
@@ -23,12 +26,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class OllamaDamageTriageTest {
 
     private static final String CHAT_COMPLETIONS = "/v1/chat/completions";
+    private static final Duration TIMEOUT = Duration.ofSeconds(1);
 
     @RegisterExtension
     static WireMockExtension ollama = WireMockExtension.newInstance().options(wireMockConfig().dynamicPort()).build();
 
     private final DamageTriage underTest = new LlmDamageTriageConfiguration()
-            .ollamaDamageTriage(new OllamaProperties(ollama.baseUrl() + "/v1", "test-model", "test-key"));
+            .ollamaDamageTriage(new OllamaProperties(ollama.baseUrl() + "/v1", "test-model", "test-key", TIMEOUT));
 
     @Test
     void asksForTheNextStepWithAJsonSchemaAndReadsTheDecision() {
@@ -81,10 +85,24 @@ class OllamaDamageTriageTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    @Test
+    void answerSlowerThanTheTimeoutFailsTheJob() {
+        ollama.stubFor(post(urlPathEqualTo(CHAT_COMPLETIONS)).willReturn(
+                answer("{\\\"nextStep\\\": \\\"REPAIR\\\", \\\"reason\\\": \\\"Too late.\\\"}")
+                        .withFixedDelay((int) TIMEOUT.multipliedBy(2).toMillis())));
+
+        assertThatThrownBy(() -> underTest.triage("Repairs are covered.", "The rear brake is broken."))
+                .isInstanceOf(RuntimeException.class);
+    }
+
     private static void answers(String escapedContent) {
-        ollama.stubFor(post(urlPathEqualTo(CHAT_COMPLETIONS)).willReturn(okJson("""
+        ollama.stubFor(post(urlPathEqualTo(CHAT_COMPLETIONS)).willReturn(answer(escapedContent)));
+    }
+
+    private static ResponseDefinitionBuilder answer(String escapedContent) {
+        return okJson("""
                 {"id": "chatcmpl-1", "object": "chat.completion", "created": 1, "model": "test-model",
                  "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "%s"}}],
-                 "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}""".formatted(escapedContent))));
+                 "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}""".formatted(escapedContent));
     }
 }

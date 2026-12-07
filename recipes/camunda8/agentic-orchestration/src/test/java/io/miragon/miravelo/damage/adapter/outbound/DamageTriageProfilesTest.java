@@ -27,6 +27,7 @@ class DamageTriageProfilesTest {
             "'', ollamaDamageTriage",
             "anthropic, anthropicDamageTriage",
             "fake, fakeDamageTriage",
+            "'anthropic,fake', fakeDamageTriage",
     })
     void eachProfileActivatesExactlyOneTriage(String profile, String expectedTriage) {
         contextRunner.withPropertyValues("spring.profiles.active=" + profile)

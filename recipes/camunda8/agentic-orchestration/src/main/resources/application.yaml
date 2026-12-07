@@ -9,6 +9,8 @@ llm:
     model: ${OLLAMA_MODEL:qwen3.8:27b}
     # Ollama ignores the key, but the AI Agent connector requires one.
     api-key: ${OLLAMA_API_KEY:ollama}
+    # A large model on a CPU answers slowly; LangChain4j would give up after 60 seconds.
+    timeout: ${OLLAMA_TIMEOUT:3m}
   anthropic:
     base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com/v1/}
     api-key: ${ANTHROPIC_API_KEY:}
