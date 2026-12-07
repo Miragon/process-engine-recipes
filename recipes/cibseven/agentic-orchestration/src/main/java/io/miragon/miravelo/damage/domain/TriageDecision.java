@@ -1,4 +1,4 @@
 package io.miragon.miravelo.damage.domain;
 
-public record TriageDecision(Remedy remedy, String reason) {
+public record TriageDecision(NextStep nextStep, String reason) {
 }

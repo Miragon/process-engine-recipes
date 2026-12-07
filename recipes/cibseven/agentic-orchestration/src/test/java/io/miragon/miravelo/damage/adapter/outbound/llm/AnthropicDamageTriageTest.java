@@ -2,7 +2,7 @@ package io.miragon.miravelo.damage.adapter.outbound.llm;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.miragon.miravelo.damage.application.port.outbound.DamageTriage;
-import io.miragon.miravelo.damage.domain.Remedy;
+import io.miragon.miravelo.damage.domain.NextStep;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
@@ -24,16 +24,16 @@ class AnthropicDamageTriageTest {
             .anthropicDamageTriage(new AnthropicProperties(anthropic.baseUrl() + "/v1/", "test-model", "test-key"));
 
     @Test
-    void asksClaudeForTheRemedyWithAJsonSchemaAndReadsTheDecision() {
+    void asksClaudeForTheNextStepWithAJsonSchemaAndReadsTheDecision() {
         anthropic.stubFor(post(urlPathEqualTo("/v1/messages")).willReturn(okJson("""
                 {"id": "msg_1", "type": "message", "role": "assistant", "model": "test-model",
                  "content": [{"type": "text",
-                   "text": "{\\"remedy\\": \\"REPLACEMENT_BIKE\\", \\"reason\\": \\"A cracked frame cannot be repaired.\\"}"}],
+                   "text": "{\\"nextStep\\": \\"REPLACEMENT_BIKE\\", \\"reason\\": \\"A cracked frame cannot be repaired.\\"}"}],
                  "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}}""")));
 
         var decision = underTest.triage("Repairs are covered.", "The frame is cracked.");
 
-        assertThat(decision.remedy()).isEqualTo(Remedy.REPLACEMENT_BIKE);
+        assertThat(decision.nextStep()).isEqualTo(NextStep.REPLACEMENT_BIKE);
         assertThat(decision.reason()).isEqualTo("A cracked frame cannot be repaired.");
         anthropic.verify(postRequestedFor(urlPathEqualTo("/v1/messages"))
                 .withHeader("x-api-key", equalTo("test-key"))

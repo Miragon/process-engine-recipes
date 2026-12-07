@@ -6,7 +6,7 @@ The recipe shows two ways to let an AI agent choose the next step, side by side 
 
 | Model in `src/main/resources/bpmn/` | Route |
 | --- | --- |
-| `damage-report-delegate.bpmn` | own delegate: `TriageDamageDelegate` asks the port `DamageTriage`, a gateway routes on `remedy` |
+| `damage-report-delegate.bpmn` | own delegate: `TriageDamageDelegate` asks the port `DamageTriage`, a gateway routes on `nextStep` |
 | `damage-report-agent.bpmn` | AI Agent connector on an ad hoc sub-process, whose activities are the agent's tools |
 
 Keep both processes on the same four activities (look up contract, book repair, order replacement bike, assess damage) and the same delegates, so they stay comparable. A change to one route's behaviour gets a test in its test class. Every path that hands the case to a person stays: the gateway's default flow in the delegate route, and in the agent route the gateway that takes `completed` only with an order id the delegates wrote.

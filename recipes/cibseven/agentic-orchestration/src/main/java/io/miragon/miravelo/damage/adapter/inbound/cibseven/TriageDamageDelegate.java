@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import static io.miragon.miravelo.damage.adapter.inbound.cibseven.ProcessVariables.COVERAGE;
 import static io.miragon.miravelo.damage.adapter.inbound.cibseven.ProcessVariables.DAMAGE_REPORT;
-import static io.miragon.miravelo.damage.adapter.inbound.cibseven.ProcessVariables.REMEDY;
+import static io.miragon.miravelo.damage.adapter.inbound.cibseven.ProcessVariables.NEXT_STEP;
 import static io.miragon.miravelo.damage.adapter.inbound.cibseven.ProcessVariables.TRIAGE_REASON;
 
 @Component
@@ -24,7 +24,7 @@ public class TriageDamageDelegate implements JavaDelegate {
         var coverage = (String) execution.getVariable(COVERAGE);
         var damageReport = (String) execution.getVariable(DAMAGE_REPORT);
         var decision = damageTriage.triage(coverage, damageReport);
-        execution.setVariable(REMEDY, decision.remedy().name());
+        execution.setVariable(NEXT_STEP, decision.nextStep().name());
         execution.setVariable(TRIAGE_REASON, decision.reason());
     }
 }

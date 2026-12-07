@@ -7,7 +7,7 @@ import dev.langchain4j.service.V;
 interface DamageTriageAssistant {
 
     @SystemMessage("""
-            You triage damage reports for leased bikes. Choose the remedy:
+            You triage damage reports for leased bikes. Choose the next step:
             REPAIR when the contract covers the repair and the bike can be repaired,
             REPLACEMENT_BIKE when the bike cannot be repaired and the contract covers a replacement,
             SERVICE_TEAM in every other case, also when the report is unclear.

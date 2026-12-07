@@ -48,7 +48,7 @@ class DamageReportDelegateProcessTest {
                 .hasPassedInOrder("serviceTask_lookUpContract", "serviceTask_triageDamage", "serviceTask_bookRepair",
                         "endEvent_damageReportHandled")
                 .hasNotPassed("serviceTask_orderReplacementBike", "userTask_assessDamage");
-        assertThat(variable(damageReport, "remedy")).isEqualTo("REPAIR");
+        assertThat(variable(damageReport, "nextStep")).isEqualTo("REPAIR");
         assertThat(variable(damageReport, "repairOrderId")).isEqualTo("REPAIR-C-4711");
     }
 
@@ -70,7 +70,7 @@ class DamageReportDelegateProcessTest {
 
         assertThat(damageReport).isWaitingAt("userTask_assessDamage")
                 .hasNotPassed("serviceTask_bookRepair", "serviceTask_orderReplacementBike");
-        assertThat(variable(damageReport, "remedy")).isEqualTo("SERVICE_TEAM");
+        assertThat(variable(damageReport, "nextStep")).isEqualTo("SERVICE_TEAM");
     }
 
     private ProcessInstance startDamageReport(String report) {
