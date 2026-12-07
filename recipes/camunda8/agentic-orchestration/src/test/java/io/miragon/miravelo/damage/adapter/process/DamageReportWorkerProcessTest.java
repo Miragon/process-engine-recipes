@@ -27,7 +27,7 @@ class DamageReportWorkerProcessTest {
                 .hasCompletedElementsInOrder("serviceTask_lookUpContract", "serviceTask_triageDamage",
                         "serviceTask_bookRepair", "endEvent_damageReportHandled")
                 .hasNotActivatedElements("serviceTask_orderReplacementBike", "userTask_assessDamage")
-                .hasVariable("remedy", "REPAIR")
+                .hasVariable("nextStep", "REPAIR")
                 .hasVariable("repairOrderId", "REPAIR-C-4711");
     }
 
@@ -48,7 +48,7 @@ class DamageReportWorkerProcessTest {
         assertThat(damageReport).isActive()
                 .hasActiveElements("userTask_assessDamage")
                 .hasNotActivatedElements("serviceTask_bookRepair", "serviceTask_orderReplacementBike")
-                .hasVariable("remedy", "SERVICE_TEAM");
+                .hasVariable("nextStep", "SERVICE_TEAM");
     }
 
     private ProcessInstanceEvent startDamageReport(String report) {

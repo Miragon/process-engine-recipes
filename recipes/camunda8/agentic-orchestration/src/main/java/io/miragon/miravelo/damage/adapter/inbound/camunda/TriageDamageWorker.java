@@ -19,6 +19,6 @@ public class TriageDamageWorker {
     @JobWorker(type = "triageDamage")
     public Map<String, Object> triageDamage(@Variable String coverage, @Variable String damageReport) {
         var decision = damageTriage.triage(coverage, damageReport);
-        return Map.of("remedy", decision.remedy().name(), "triageReason", decision.reason());
+        return Map.of("nextStep", decision.nextStep().name(), "triageReason", decision.reason());
     }
 }

@@ -1,7 +1,7 @@
 package io.miragon.miravelo.damage.adapter.outbound.fake;
 
 import io.miragon.miravelo.damage.application.port.outbound.DamageTriage;
-import io.miragon.miravelo.damage.domain.Remedy;
+import io.miragon.miravelo.damage.domain.NextStep;
 import io.miragon.miravelo.damage.domain.TriageDecision;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -25,11 +25,11 @@ public class FakeDamageTriage implements DamageTriage {
     public TriageDecision triage(String coverage, String damageReport) {
         var report = Objects.requireNonNullElse(damageReport, "").toLowerCase(Locale.ROOT);
         if (IRREPARABLE_PART.matcher(report).find()) {
-            return new TriageDecision(Remedy.REPLACEMENT_BIKE, "Fake triage: the report mentions the frame.");
+            return new TriageDecision(NextStep.REPLACEMENT_BIKE, "Fake triage: the report mentions the frame.");
         }
         if (REPAIRABLE_PART.matcher(report).find()) {
-            return new TriageDecision(Remedy.REPAIR, "Fake triage: the report names a part the workshop repairs.");
+            return new TriageDecision(NextStep.REPAIR, "Fake triage: the report names a part the workshop repairs.");
         }
-        return new TriageDecision(Remedy.SERVICE_TEAM, "Fake triage: the report names no part it knows.");
+        return new TriageDecision(NextStep.SERVICE_TEAM, "Fake triage: the report names no part it knows.");
     }
 }

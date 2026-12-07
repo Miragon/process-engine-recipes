@@ -6,7 +6,7 @@ The recipe shows two ways to let an AI agent choose the next step, side by side 
 
 | Model in `src/main/resources/bpmn/` | Route |
 | --- | --- |
-| `damage-report-worker.bpmn` | own job worker: `TriageDamageWorker` asks the port `DamageTriage`, a gateway routes on `remedy` |
+| `damage-report-worker.bpmn` | own job worker: `TriageDamageWorker` asks the port `DamageTriage`, a gateway routes on `nextStep` |
 | `damage-report-agent.bpmn` | AI Agent Sub-process (`.v2` template) on an ad hoc sub-process, whose activities are the agent's tools |
 
 Keep both processes on the same four activities (look up contract, book repair, order replacement bike, assess damage) and the same job types and workers, so they stay comparable. A change to one route's behaviour gets a test in its test class. Every path that hands the case to a person stays: the gateway's default flow in the worker route; the gateway in the agent route, which takes `handled` only as a boolean and only with an order id the tools wrote, and the boundary event `AGENT_LIMIT_REACHED`. Map every value that gateway needs out of its tool. The domain, the services and the adapters of `DamageTriage` are the same as in `cibseven-agentic-orchestration`; keep them alike.
