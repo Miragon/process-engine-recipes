@@ -101,6 +101,7 @@ The job executor is off. [`ProcessJobs`](src/test/java/io/miragon/miravelo/damag
 | `llm.ollama.base-url` | `OLLAMA_BASE_URL`, else `http://localhost:11434/v1` | Ollama, or another server with the OpenAI-compatible API, for both routes |
 | `llm.ollama.model` | `OLLAMA_MODEL`, else `qwen3.8:27b` | model of both routes |
 | `llm.ollama.api-key` | `OLLAMA_API_KEY`, else `ollama` | key of the own delegate; Ollama ignores it, and the connector reads `OPENAI_API_KEY` itself |
+| `llm.ollama.timeout` | `OLLAMA_TIMEOUT`, else `3m` | how long the own delegate waits for one answer; raise it for a large model on a CPU |
 | `llm.anthropic.base-url`, `llm.anthropic.model`, `llm.anthropic.api-key` | `ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL` (else `claude-haiku-5-5`), `ANTHROPIC_API_KEY` | the profile `anthropic` |
 | `cibseven.agentic.maxModelCalls`, `cibseven.agentic.maxTurns` | 10, 5 in the model | limits of the agent, as properties of the sub-process |
 
