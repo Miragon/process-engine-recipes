@@ -115,4 +115,4 @@ Stop the stack with `docker compose -f stack/docker-compose.yml down -v`.
 
 ## Variations
 
-The [AI Agent Task](https://docs.camunda.io/docs/components/connectors/out-of-the-box-connectors/agentic-ai-aiagent-task/) runs the same connector on a service task; choose it to see each tool call in the model. The same case on CIB seven is [`cibseven-agentic-orchestration`](../../cibseven/agentic-orchestration/README.md).
+This recipe uses the AI Agent Sub-process: the ad hoc sub-process is the agent, and the activities inside are its tools. The [AI Agent Task](https://docs.camunda.io/docs/components/connectors/out-of-the-box-connectors/agentic-ai-aiagent-task/) is the alternative: the agent is a service task, its tools sit in a separate ad hoc sub-process, and the loop between them is drawn in the model; choose it to see each round trip. The same case on CIB seven is [`cibseven-agentic-orchestration`](../../cibseven/agentic-orchestration/README.md).
