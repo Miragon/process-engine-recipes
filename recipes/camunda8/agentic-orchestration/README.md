@@ -4,7 +4,7 @@ You want an AI agent to decide what happens next in a case, but the process must
 
 **Serves:** Java developers who run processes on Camunda 8 and want an LLM in them.
 
-![Operate shows the damage report process: the agent looked up the contract and now waits on the user task Assess damage inside its ad hoc sub-process](images/agent-waits-for-service-team.png)
+![Operate shows the damage report process: the agent, an ad hoc sub-process with the AI Agent icon, looked up the contract and now waits on the user task Assess damage](images/agent-waits-for-service-team.png)
 
 ## Ingredients
 
@@ -66,7 +66,7 @@ Now report a case the agent cannot decide alone. It waits on `Assess damage`, as
 
 ```bash
 curl -X POST -H 'Content-Type: application/json' \
-  -d '{"processDefinitionId": "damageReportAgent", "variables": {"contractId": "C-4711", "damageReport": "I crashed into a pole. The frame looks bent."}}' \
+  -d '{"processDefinitionId": "damageReportAgent", "variables": {"contractId": "C-4711", "damageReport": "I crashed into a pole. The frame looks bent, I am not sure whether it can be fixed."}}' \
   http://localhost:8080/v2/process-instances
 ```
 
