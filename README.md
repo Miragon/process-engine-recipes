@@ -23,6 +23,7 @@ Most engine material shows how to use an engine. The harder questions come later
 | Process tests with real delegates, natively and behavior-driven | [`cibseven-embedded-process-tests`](recipes/cibseven/embedded-process-tests/README.md) | CIB seven 3.0 | Java |
 | Engine plugin that streams process events to an event bus | [`cibseven-engine-plugin-history-events`](recipes/cibseven/engine-plugin-history-events/README.md) | CIB seven 3.0 | Java |
 | Spread process data across several schemas or databases, one engine per shard | [`cibseven-engine-sharding`](recipes/cibseven/engine-sharding/README.md) | CIB seven 3.0 | Java |
+| An AI agent chooses the next step, the engine keeps control | [`cibseven-agentic-orchestration`](recipes/cibseven/agentic-orchestration/README.md) | CIB seven 3.0 | Java |
 | One tasklist for the user tasks of several process applications | [`camunda8-external-tasklist`](recipes/camunda8/external-tasklist/README.md) | Camunda 8.10 | Kotlin |
 | An AI agent chooses the next step, the engine keeps control | [`camunda8-agentic-orchestration`](recipes/camunda8/agentic-orchestration/README.md) | Camunda 8.10 | Java |
 
