@@ -12,6 +12,7 @@ import io.miragon.bpmn.runtime.BpmnEventType
 import io.miragon.bpmn.runtime.ElementId
 import io.miragon.bpmn.runtime.Event
 import io.miragon.bpmn.runtime.FlowNode
+import io.miragon.bpmn.runtime.GeneratedByBpmnToCode
 import io.miragon.bpmn.runtime.HasJobType
 import io.miragon.bpmn.runtime.HasMessage
 import io.miragon.bpmn.runtime.HasSuccessors
@@ -19,6 +20,7 @@ import io.miragon.bpmn.runtime.MessageName
 import io.miragon.bpmn.runtime.ProcessId
 import io.miragon.bpmn.runtime.SequenceFlows
 
+@GeneratedByBpmnToCode
 object OrderProcessProcessApi {
   val PROCESS_ID: ProcessId = ProcessId("order-process")
 

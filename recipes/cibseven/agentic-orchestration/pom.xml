@@ -22,7 +22,7 @@
         <!-- The LangChain4j version of cibseven-connect-ai-agent: both routes share one LLM client. -->
         <langchain4j.version>1.16.3</langchain4j.version>
         <wiremock.version>3.13.2</wiremock.version>
-        <bpmn-to-code.version>7.1.0</bpmn-to-code.version>
+        <bpmn-to-code.version>7.2.1</bpmn-to-code.version>
     </properties>
 
     <dependencyManagement>
@@ -118,8 +118,7 @@
                 </executions>
                 <configuration>
                     <baseDir>${project.basedir}</baseDir>
-                    <!-- Only the delegate route: bpmn-to-code 7.1.0 reads CAMUNDA_7 models with the Camunda model API, which has no ad hoc sub-process. -->
-                    <filePattern>src/main/resources/bpmn/damage-report-delegate.bpmn</filePattern>
+                    <filePattern>src/main/resources/bpmn/*.bpmn</filePattern>
                     <outputFolderPath>${project.basedir}/src/main/java</outputFolderPath>
                     <packagePath>io.miragon.miravelo.damage.adapter.process</packagePath>
                     <outputLanguage>JAVA</outputLanguage>

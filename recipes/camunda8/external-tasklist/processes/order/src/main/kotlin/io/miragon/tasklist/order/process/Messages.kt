@@ -3,11 +3,13 @@
 
 package io.miragon.tasklist.order.process
 
+import io.miragon.bpmn.runtime.GeneratedByBpmnToCode
 import io.miragon.bpmn.runtime.MessageName
 
 /**
  * BPMN message names used to correlate messages to running process instances.
  */
+@GeneratedByBpmnToCode
 object Messages {
   val ORDER_CANCELED: MessageName = MessageName("orderCanceled")
 

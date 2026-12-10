@@ -14,7 +14,7 @@ The Modeler offers four form types for a user task: `<none>`, Camunda Forms, Emb
 | Spring Boot | 4.1.3 |
 | Java | 21 |
 | Gradle | 9.9.2 |
-| [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.1.0 |
+| [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.2.1 |
 | Node.js | 22.12 or newer (`.nvmrc`: 24) |
 | React | 19.3.1 |
 | Vite | 8.3.5 |

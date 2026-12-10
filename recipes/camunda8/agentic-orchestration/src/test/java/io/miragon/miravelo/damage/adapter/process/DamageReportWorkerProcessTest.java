@@ -29,7 +29,7 @@ class DamageReportWorkerProcessTest {
                         FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.EndEventDamageReportHandled.ELEMENT_ID)
                 .hasNotActivatedElements(FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID, FlowNodes.UserTaskAssessDamage.ELEMENT_ID)
                 .hasVariable("nextStep", "REPAIR")
-                .hasVariable("repairOrderId", "REPAIR-C-4711");
+                .hasVariable(ProcessVariables.REPAIR_ORDER_ID, "REPAIR-C-4711");
     }
 
     @Test
@@ -39,7 +39,7 @@ class DamageReportWorkerProcessTest {
         assertThat(damageReport).isCompleted()
                 .hasCompletedElements(FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID)
                 .hasNotActivatedElements(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.UserTaskAssessDamage.ELEMENT_ID)
-                .hasVariable("replacementOrderId", "REPLACEMENT-C-4711");
+                .hasVariable(ProcessVariables.REPLACEMENT_ORDER_ID, "REPLACEMENT-C-4711");
     }
 
     @Test

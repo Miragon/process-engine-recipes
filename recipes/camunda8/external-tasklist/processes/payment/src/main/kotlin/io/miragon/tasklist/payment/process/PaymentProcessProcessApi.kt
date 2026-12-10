@@ -13,6 +13,7 @@ import io.miragon.bpmn.runtime.BpmnTimer
 import io.miragon.bpmn.runtime.ElementId
 import io.miragon.bpmn.runtime.Event
 import io.miragon.bpmn.runtime.FlowNode
+import io.miragon.bpmn.runtime.GeneratedByBpmnToCode
 import io.miragon.bpmn.runtime.HasJobType
 import io.miragon.bpmn.runtime.HasSuccessors
 import io.miragon.bpmn.runtime.ProcessId
@@ -20,6 +21,7 @@ import io.miragon.bpmn.runtime.SequenceFlows
 import io.miragon.bpmn.runtime.TimerEvent
 import io.miragon.bpmn.runtime.TimerType
 
+@GeneratedByBpmnToCode
 object PaymentProcessProcessApi {
   val PROCESS_ID: ProcessId = ProcessId("payment-process")
 

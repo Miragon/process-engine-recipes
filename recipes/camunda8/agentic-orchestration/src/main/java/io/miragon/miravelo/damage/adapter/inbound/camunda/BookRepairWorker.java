@@ -20,6 +20,6 @@ public class BookRepairWorker {
 
     @JobWorker(type = ServiceTasks.BOOK_REPAIR)
     public Map<String, Object> bookRepair(@Variable String contractId, @Variable(name = ProcessVariables.DAMAGE_SUMMARY) String damageSummary) {
-        return Map.of("repairOrderId", repairService.bookRepair(contractId, damageSummary));
+        return Map.of(ProcessVariables.REPAIR_ORDER_ID, repairService.bookRepair(contractId, damageSummary));
     }
 }

@@ -1,5 +1,6 @@
 package io.miragon.miravelo.damage.adapter.process;
 
+import io.miragon.miravelo.damage.adapter.process.DamageReportAgentProcessApi.FlowNodes;
 import io.camunda.client.CamundaClient;
 import io.camunda.client.api.response.ProcessInstanceEvent;
 import io.camunda.process.test.api.CamundaProcessTestContext;
@@ -27,16 +28,18 @@ class DamageReportAgentProcessTest {
     @Test
     void agentBooksRepairAndHandlesTheCase() {
         FakeLlm.answersInOrder(
-                toolCall("serviceTask_lookUpContract", "{}"),
-                toolCall("serviceTask_bookRepair", "{\"damageSummary\": \"The rear brake is broken.\"}"),
+                toolCall(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, "{}"),
+                toolCall(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, "{\"damageSummary\": \"The rear brake is broken.\"}"),
                 text("{\"handled\": true, \"summary\": \"Repair REPAIR-C-4711 is booked for the broken rear brake.\"}"));
 
         var damageReport = startDamageReport("The rear brake is broken.");
 
         assertThat(damageReport).isCompleted()
-                .hasCompletedElementsInOrder("serviceTask_lookUpContract", "serviceTask_bookRepair", "endEvent_damageReportHandled")
-                .hasNotActivatedElements("serviceTask_orderReplacementBike", "userTask_assessDamage", "userTask_reviewAgentResult")
-                .hasVariable("repairOrderId", "REPAIR-C-4711");
+                .hasCompletedElementsInOrder(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, FlowNodes.ServiceTaskBookRepair.ELEMENT_ID,
+                        FlowNodes.EndEventDamageReportHandled.ELEMENT_ID)
+                .hasNotActivatedElements(FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID,
+                        FlowNodes.UserTaskAssessDamage.ELEMENT_ID, FlowNodes.UserTaskReviewAgentResult.ELEMENT_ID)
+                .hasVariable(ProcessVariables.REPAIR_ORDER_ID, "REPAIR-C-4711");
         assertThat(FakeLlm.requestBodies().getFirst())
                 .contains("Handle the damage report for leasing contract C-4711.")
                 .contains("<report>The rear brake is broken.</report>");
@@ -46,22 +49,23 @@ class DamageReportAgentProcessTest {
     @Test
     void agentWaitsForTheServiceTeamAndFollowsItsAnswer() {
         FakeLlm.answersInOrder(
-                toolCall("serviceTask_lookUpContract", "{}"),
-                toolCall("userTask_assessDamage", "{\"question\": \"Can the bent frame be repaired?\"}"),
-                toolCall("serviceTask_orderReplacementBike", "{}"),
+                toolCall(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, "{}"),
+                toolCall(FlowNodes.UserTaskAssessDamage.ELEMENT_ID, "{\"question\": \"Can the bent frame be repaired?\"}"),
+                toolCall(FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID, "{}"),
                 text("{\"handled\": true, \"summary\": \"Replacement bike REPLACEMENT-C-4711 is ordered, as the service team decided.\"}"));
 
         var damageReport = startDamageReport("I crashed, the frame is bent.");
 
-        assertThat(damageReport).isActive().hasActiveElements("userTask_assessDamage");
-        processTestContext.completeUserTask(byElementId("userTask_assessDamage"),
+        assertThat(damageReport).isActive().hasActiveElements(FlowNodes.UserTaskAssessDamage.ELEMENT_ID);
+        processTestContext.completeUserTask(byElementId(FlowNodes.UserTaskAssessDamage.ELEMENT_ID),
                 Map.of("assessment", "No, the frame is cracked. Order a replacement bike."));
 
         assertThat(damageReport).isCompleted()
-                .hasCompletedElementsInOrder("serviceTask_lookUpContract", "userTask_assessDamage", "serviceTask_orderReplacementBike",
-                        "endEvent_damageReportHandled")
-                .hasNotActivatedElements("serviceTask_bookRepair", "userTask_reviewAgentResult")
-                .hasVariable("replacementOrderId", "REPLACEMENT-C-4711");
+                .hasCompletedElementsInOrder(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, FlowNodes.UserTaskAssessDamage.ELEMENT_ID,
+                        FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID,
+                        FlowNodes.EndEventDamageReportHandled.ELEMENT_ID)
+                .hasNotActivatedElements(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.UserTaskReviewAgentResult.ELEMENT_ID)
+                .hasVariable(ProcessVariables.REPLACEMENT_ORDER_ID, "REPLACEMENT-C-4711");
         assertThat(FakeLlm.requestBodies().get(2))
                 .contains("Can the bent frame be repaired?")
                 .contains("No, the frame is cracked. Order a replacement bike.");
@@ -70,58 +74,61 @@ class DamageReportAgentProcessTest {
     @Test
     void agentThatCannotHandleTheCaseHandsItToAPerson() {
         FakeLlm.answersInOrder(
-                toolCall("serviceTask_lookUpContract", "{}"),
+                toolCall(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, "{}"),
                 text("{\"handled\": false, \"summary\": \"The report does not say what is damaged.\"}"));
 
         var damageReport = startDamageReport("Please call me back.");
 
         assertThat(damageReport).isActive()
-                .hasActiveElements("userTask_reviewAgentResult")
-                .hasNotActivatedElements("serviceTask_bookRepair", "serviceTask_orderReplacementBike", "userTask_assessDamage");
+                .hasActiveElements(FlowNodes.UserTaskReviewAgentResult.ELEMENT_ID)
+                .hasNotActivatedElements(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID,
+                        FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID, FlowNodes.UserTaskAssessDamage.ELEMENT_ID);
     }
 
     @Test
     void agentThatClaimsWorkItDidNotDoHandsTheCaseToAPerson() {
         FakeLlm.answersInOrder(
-                toolCall("serviceTask_lookUpContract", "{}"),
+                toolCall(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, "{}"),
                 text("{\"handled\": true, \"summary\": \"Repair booked.\"}"));
 
         var damageReport = startDamageReport("The rear brake is broken.");
 
         assertThat(damageReport).isActive()
-                .hasActiveElements("userTask_reviewAgentResult")
-                .hasNotActivatedElements("serviceTask_bookRepair", "serviceTask_orderReplacementBike");
+                .hasActiveElements(FlowNodes.UserTaskReviewAgentResult.ELEMENT_ID)
+                .hasNotActivatedElements(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID,
+                        FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID);
     }
 
     @Test
     void answerThatIsNoJsonHandsTheCaseToAPerson() {
         FakeLlm.answersInOrder(
-                toolCall("serviceTask_lookUpContract", "{}"),
-                toolCall("serviceTask_bookRepair", "{\"damageSummary\": \"The rear brake is broken.\"}"),
+                toolCall(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, "{}"),
+                toolCall(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, "{\"damageSummary\": \"The rear brake is broken.\"}"),
                 text("I booked the repair."));
 
         var damageReport = startDamageReport("The rear brake is broken.");
 
         assertThat(damageReport).isActive()
-                .hasCompletedElements("serviceTask_bookRepair")
-                .hasActiveElements("userTask_reviewAgentResult");
+                .hasCompletedElements(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID)
+                .hasActiveElements(FlowNodes.UserTaskReviewAgentResult.ELEMENT_ID);
     }
 
     @Test
     void agentThatReachesItsLimitHandsTheCaseToAPerson() {
-        FakeLlm.answersInOrder(Collections.nCopies(10, toolCall("serviceTask_lookUpContract", "{}")).toArray(FakeLlm.Answer[]::new));
+        var lookUpContract = toolCall(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, "{}");
+        FakeLlm.answersInOrder(Collections.nCopies(10, lookUpContract).toArray(FakeLlm.Answer[]::new));
 
         var damageReport = startDamageReport("The rear brake is broken.");
 
         assertThat(damageReport).isActive()
-                .hasCompletedElements("event_agentLimitReached")
-                .hasActiveElements("userTask_reviewAgentResult");
+                .hasCompletedElements(FlowNodes.EventAgentLimitReached.ELEMENT_ID)
+                .hasActiveElements(FlowNodes.UserTaskReviewAgentResult.ELEMENT_ID);
         assertThat(FakeLlm.requestBodies()).hasSize(10);
     }
 
     private ProcessInstanceEvent startDamageReport(String report) {
         return client.newCreateInstanceCommand()
-                .bpmnProcessId("damageReportAgent")
+                .bpmnProcessId(DamageReportAgentProcessApi.PROCESS_ID.getValue())
                 .latestVersion()
                 .variables(Map.of("contractId", "C-4711", "damageReport", report))
                 .send()
