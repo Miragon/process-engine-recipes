@@ -39,6 +39,12 @@ Every recipe README follows [`RECIPE_TEMPLATE.md`](RECIPE_TEMPLATE.md), so they 
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [our other tools](https://miragon.io/tools/), or work with your process engine in our [developer trainings](https://miragon.io/trainings/) (in German).
+
 ## License
 
 Distributed under the MIT License. See `LICENSE` file for more information.
