@@ -16,7 +16,7 @@ You run several process applications on one Camunda 8 cluster, each with its own
 | Java | 25 |
 | Spring Boot / Kotlin | 4.2.0 / 2.4.21 |
 | Process Engine API (bpm-crafters) / its C8 adapter, core | 1.8 / 2026.11.1 |
-| [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.1.0 |
+| [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.2.1 |
 | React / JSON Forms / nginx (tasklist) | 19.3 / 3.8 / 1.31.8 |
 | Node.js (downloaded by the build) / Playwright | 26.13.0 / 1.64.1 |
 

@@ -3,10 +3,13 @@
 
 package io.miragon.tasklist.order.process
 
+import io.miragon.bpmn.runtime.GeneratedByBpmnToCode
+
 /**
  * Job worker task types used in `@JobWorker(type = ServiceTasks.X)` annotations.
  * Kept as `const val String` because annotation arguments must be compile-time constants.
  */
+@GeneratedByBpmnToCode
 object ServiceTasks {
   const val ORDER_CANCEL_UNPAID: String = "order.cancelUnpaid"
 

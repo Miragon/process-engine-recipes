@@ -1,7 +1,7 @@
 [versions]
 spring-boot = "4.2.0"
 cibseven = "3.0.0"
-bpmn-to-code = "7.1.0"
+bpmn-to-code = "7.2.1"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
