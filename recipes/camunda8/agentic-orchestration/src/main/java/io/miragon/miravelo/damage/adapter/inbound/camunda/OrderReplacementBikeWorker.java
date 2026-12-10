@@ -2,6 +2,7 @@ package io.miragon.miravelo.damage.adapter.inbound.camunda;
 
 import io.camunda.client.annotation.JobWorker;
 import io.camunda.client.annotation.Variable;
+import io.miragon.miravelo.damage.adapter.process.ServiceTasks;
 import io.miragon.miravelo.damage.application.service.ReplacementBikeService;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +17,7 @@ public class OrderReplacementBikeWorker {
         this.replacementBikeService = replacementBikeService;
     }
 
-    @JobWorker(type = "orderReplacementBike")
+    @JobWorker(type = ServiceTasks.ORDER_REPLACEMENT_BIKE)
     public Map<String, Object> orderReplacementBike(@Variable String contractId) {
         return Map.of("replacementOrderId", replacementBikeService.orderReplacementBike(contractId));
     }

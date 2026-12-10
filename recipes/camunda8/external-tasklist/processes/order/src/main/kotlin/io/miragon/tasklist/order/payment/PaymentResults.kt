@@ -4,11 +4,11 @@ import dev.bpmcrafters.processengineapi.correlation.CorrelationApi
 import io.miragon.tasklist.contract.DomainConflict
 import io.miragon.tasklist.order.orders.Order
 import io.miragon.tasklist.order.orders.OrderNotFound
-import io.miragon.tasklist.order.orders.OrderProcess
 import io.miragon.tasklist.order.orders.OrderRepository
 import io.miragon.tasklist.order.orders.OrderStatus
 import io.miragon.tasklist.order.orders.PaymentStatus
 import io.miragon.tasklist.order.orders.correlateToOrder
+import io.miragon.tasklist.order.process.Messages
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -61,8 +61,8 @@ class PaymentResults(
             is PaymentResultDecision.Contradiction -> throw DomainConflict(decision.reason)
             PaymentResultDecision.Apply -> {
                 val (message, status) = when (result.status) {
-                    PaymentStatus.PAID -> OrderProcess.PAYMENT_RECEIVED to OrderStatus.PREPARING
-                    PaymentStatus.REJECTED -> OrderProcess.PAYMENT_REJECTED to OrderStatus.NOT_PAID
+                    PaymentStatus.PAID -> Messages.PAYMENT_RECEIVED to OrderStatus.PREPARING
+                    PaymentStatus.REJECTED -> Messages.PAYMENT_REJECTED to OrderStatus.NOT_PAID
                 }
                 orders.recordPaymentResult(order.id, result.paymentId, result.status, result.reason, status)
                 val variables = mapOf("paymentId" to result.paymentId, "paymentReason" to result.reason)

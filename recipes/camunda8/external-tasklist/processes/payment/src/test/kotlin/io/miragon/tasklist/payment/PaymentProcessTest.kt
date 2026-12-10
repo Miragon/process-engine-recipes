@@ -13,6 +13,7 @@ import io.miragon.tasklist.contract.TaskState
 import io.miragon.tasklist.contract.TaskSubmission
 import io.miragon.tasklist.contract.UserContext
 import io.miragon.tasklist.payment.engine.ProcessEngineRefused
+import io.miragon.tasklist.payment.process.PaymentProcessProcessApi.FlowNodes
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -128,7 +129,7 @@ class PaymentProcessTest {
 
         assertThatProcessInstance(byKey(payment.processInstanceKey!!))
             .isActive()
-            .hasActiveElements("userTask_checkPayment")
+            .hasActiveElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
             .hasVariable("subject", "Payment ${payment.id} · Order ORD-1001 · 129.90 EUR")
         assertThatUserTask(byProcessInstanceKey(payment.processInstanceKey)).isCreated().hasCandidateGroup("finance")
         val task = checkPaymentTask(payment)
@@ -159,7 +160,11 @@ class PaymentProcessTest {
 
         assertThatProcessInstance(byKey(payment.processInstanceKey!!))
             .isCompleted()
-            .hasCompletedElements("userTask_checkPayment", "serviceTask_reportPaymentResult", "endEvent_paymentChecked")
+            .hasCompletedElements(
+                FlowNodes.UserTaskCheckPayment.ELEMENT_ID,
+                FlowNodes.ServiceTaskReportPaymentResult.ELEMENT_ID,
+                FlowNodes.EndEventPaymentChecked.ELEMENT_ID,
+            )
             .hasVariable("paymentStatus", "PAID")
         assertThat(orderApplication.results).containsExactly(
             mapOf("orderId" to "ORD-1001", "paymentId" to payment.id, "status" to "PAID", "reason" to null),
@@ -185,7 +190,7 @@ class PaymentProcessTest {
             .expectBody()
             .jsonPath("$.errors[0].message").isEqualTo("The received amount must match the invoice amount of 129.90 EUR")
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!)).isActive().hasActiveElements("userTask_checkPayment")
+        assertThatProcessInstance(byKey(payment.processInstanceKey!!)).isActive().hasActiveElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
         assertThat(payments.find(payment.id)!!.status).isEqualTo(PaymentStatus.OPEN)
     }
 
@@ -198,8 +203,8 @@ class PaymentProcessTest {
 
         assertThatProcessInstance(byKey(payment.processInstanceKey!!))
             .isActive()
-            .hasCompletedElements("serviceTask_sendPaymentReminder", "endEvent_reminderSent")
-            .hasActiveElements("userTask_checkPayment")
+            .hasCompletedElements(FlowNodes.ServiceTaskSendPaymentReminder.ELEMENT_ID, FlowNodes.EndEventReminderSent.ELEMENT_ID)
+            .hasActiveElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
         assertThat(payments.find(payment.id)!!.remindersSent).isEqualTo(1)
     }
 
@@ -212,8 +217,12 @@ class PaymentProcessTest {
 
         assertThatProcessInstance(byKey(payment.processInstanceKey!!))
             .isCompleted()
-            .hasTerminatedElements("userTask_checkPayment")
-            .hasCompletedElements("serviceTask_markPaymentOverdue", "serviceTask_reportOverdueResult", "endEvent_paymentOverdue")
+            .hasTerminatedElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
+            .hasCompletedElements(
+                FlowNodes.ServiceTaskMarkPaymentOverdue.ELEMENT_ID,
+                FlowNodes.ServiceTaskReportOverdueResult.ELEMENT_ID,
+                FlowNodes.EndEventPaymentOverdue.ELEMENT_ID,
+            )
         assertThatUserTask(byProcessInstanceKey(payment.processInstanceKey)).isCanceled()
         assertThat(orderApplication.results).containsExactly(
             mapOf("orderId" to "ORD-1001", "paymentId" to payment.id, "status" to "REJECTED", "reason" to "Payment overdue"),
@@ -271,7 +280,7 @@ class PaymentProcessTest {
     private fun checkPaymentTask(payment: Payment): UserTask {
         assertThatUserTask(byProcessInstanceKey(payment.processInstanceKey!!)).isCreated()
         return camunda.newUserTaskSearchRequest()
-            .filter { it.processInstanceKey(payment.processInstanceKey).elementId("userTask_checkPayment") }
+            .filter { it.processInstanceKey(payment.processInstanceKey).elementId(FlowNodes.UserTaskCheckPayment.ELEMENT_ID) }
             .send().join().items().single()
     }
 

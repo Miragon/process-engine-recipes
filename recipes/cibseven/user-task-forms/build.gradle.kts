@@ -1,6 +1,11 @@
+import io.miragon.bpmn.adapter.GenerateBpmnModelsTask
+import io.miragon.bpmn.domain.shared.OutputLanguage
+import io.miragon.bpmn.domain.shared.ProcessEngine
+
 plugins {
     java
     alias(libs.plugins.spring.boot)
+    alias(libs.plugins.bpmn.to.code)
 }
 
 java {
@@ -31,6 +36,19 @@ dependencies {
     testImplementation(platform(libs.cibseven.bom))
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.cibseven.bpm.assert)
+}
+
+tasks.named("generateBpmnModelApi", GenerateBpmnModelsTask::class) {
+    baseDir = "."
+    filePattern = "src/main/resources/*.bpmn"
+    outputFolderPath = "src/main/java"
+    packagePath = "io.miragon.miravelo.workshop.process"
+    outputLanguage = OutputLanguage.JAVA
+    processEngine = ProcessEngine.CAMUNDA_7
+}
+
+tasks.compileJava {
+    dependsOn("generateBpmnModelApi")
 }
 
 tasks.test {

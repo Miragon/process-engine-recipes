@@ -5,6 +5,7 @@ import dev.bpmcrafters.processengineapi.process.StartProcessApi
 import dev.bpmcrafters.processengineapi.process.StartProcessByDefinitionCmd
 import io.miragon.tasklist.payment.engine.ProcessEngineRefused
 import io.miragon.tasklist.payment.engine.await
+import io.miragon.tasklist.payment.process.PaymentProcessProcessApi
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.stereotype.Component
 import java.time.Duration
@@ -29,7 +30,7 @@ class PaymentProcess(
     fun start(payment: Payment): Long =
         processes.startProcess(
             StartProcessByDefinitionCmd(
-                PROCESS_ID,
+                PaymentProcessProcessApi.PROCESS_ID.value,
                 mapOf(
                     CommonRestrictions.BUSINESS_KEY to payment.id,
                     "paymentId" to payment.id,
@@ -42,8 +43,4 @@ class PaymentProcess(
                 ),
             ),
         ).await().instanceId.toLong()
-
-    companion object {
-        const val PROCESS_ID = "payment-process"
-    }
 }

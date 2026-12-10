@@ -1,6 +1,7 @@
 [versions]
 spring-boot = "4.2.0"
 cibseven = "3.0.0"
+bpmn-to-code = "7.1.0"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -14,3 +15,4 @@ h2 = { module = "com.h2database:h2" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+bpmn-to-code = { id = "io.miragon.bpmn-to-code-gradle", version.ref = "bpmn-to-code" }

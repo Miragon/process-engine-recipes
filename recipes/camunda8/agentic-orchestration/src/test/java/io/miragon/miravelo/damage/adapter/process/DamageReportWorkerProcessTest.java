@@ -2,6 +2,7 @@ package io.miragon.miravelo.damage.adapter.process;
 
 import io.camunda.client.CamundaClient;
 import io.camunda.client.api.response.ProcessInstanceEvent;
+import io.miragon.miravelo.damage.adapter.process.DamageReportWorkerProcessApi.FlowNodes;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -24,9 +25,9 @@ class DamageReportWorkerProcessTest {
         var damageReport = startDamageReport("The rear brake is broken.");
 
         assertThat(damageReport).isCompleted()
-                .hasCompletedElementsInOrder("serviceTask_lookUpContract", "serviceTask_triageDamage",
-                        "serviceTask_bookRepair", "endEvent_damageReportHandled")
-                .hasNotActivatedElements("serviceTask_orderReplacementBike", "userTask_assessDamage")
+                .hasCompletedElementsInOrder(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, FlowNodes.ServiceTaskTriageDamage.ELEMENT_ID,
+                        FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.EndEventDamageReportHandled.ELEMENT_ID)
+                .hasNotActivatedElements(FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID, FlowNodes.UserTaskAssessDamage.ELEMENT_ID)
                 .hasVariable("nextStep", "REPAIR")
                 .hasVariable("repairOrderId", "REPAIR-C-4711");
     }
@@ -36,8 +37,8 @@ class DamageReportWorkerProcessTest {
         var damageReport = startDamageReport("The frame is cracked.");
 
         assertThat(damageReport).isCompleted()
-                .hasCompletedElements("serviceTask_orderReplacementBike")
-                .hasNotActivatedElements("serviceTask_bookRepair", "userTask_assessDamage")
+                .hasCompletedElements(FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID)
+                .hasNotActivatedElements(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.UserTaskAssessDamage.ELEMENT_ID)
                 .hasVariable("replacementOrderId", "REPLACEMENT-C-4711");
     }
 
@@ -46,14 +47,14 @@ class DamageReportWorkerProcessTest {
         var damageReport = startDamageReport("Please call me back.");
 
         assertThat(damageReport).isActive()
-                .hasActiveElements("userTask_assessDamage")
-                .hasNotActivatedElements("serviceTask_bookRepair", "serviceTask_orderReplacementBike")
+                .hasActiveElements(FlowNodes.UserTaskAssessDamage.ELEMENT_ID)
+                .hasNotActivatedElements(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID)
                 .hasVariable("nextStep", "SERVICE_TEAM");
     }
 
     private ProcessInstanceEvent startDamageReport(String report) {
         return client.newCreateInstanceCommand()
-                .bpmnProcessId("damageReportWorker")
+                .bpmnProcessId(DamageReportWorkerProcessApi.PROCESS_ID.getValue())
                 .latestVersion()
                 .variables(Map.of("contractId", "C-4711", "damageReport", report))
                 .send()

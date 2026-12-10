@@ -22,6 +22,7 @@
         <!-- The LangChain4j version of cibseven-connect-ai-agent: both routes share one LLM client. -->
         <langchain4j.version>1.16.3</langchain4j.version>
         <wiremock.version>3.13.2</wiremock.version>
+        <bpmn-to-code.version>7.1.0</bpmn-to-code.version>
     </properties>
 
     <dependencyManagement>
@@ -77,6 +78,11 @@
             <artifactId>h2</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <dependency>
+            <groupId>io.miragon</groupId>
+            <artifactId>bpmn-to-code-runtime</artifactId>
+            <version>${bpmn-to-code.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -95,4 +101,31 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>io.miragon</groupId>
+                <artifactId>bpmn-to-code-maven</artifactId>
+                <version>${bpmn-to-code.version}</version>
+                <executions>
+                    <execution>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate-bpmn-api</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <baseDir>${project.basedir}</baseDir>
+                    <!-- Only the delegate route: bpmn-to-code 7.1.0 reads CAMUNDA_7 models with the Camunda model API, which has no ad hoc sub-process. -->
+                    <filePattern>src/main/resources/bpmn/damage-report-delegate.bpmn</filePattern>
+                    <outputFolderPath>${project.basedir}/src/main/java</outputFolderPath>
+                    <packagePath>io.miragon.miravelo.damage.adapter.process</packagePath>
+                    <outputLanguage>JAVA</outputLanguage>
+                    <processEngine>CAMUNDA_7</processEngine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

@@ -9,8 +9,8 @@ import io.miragon.tasklist.order.engine.await
 import io.miragon.tasklist.order.orders.CURRENCY
 import io.miragon.tasklist.order.orders.Customer
 import io.miragon.tasklist.order.orders.NewLine
-import io.miragon.tasklist.order.orders.OrderProcess
 import io.miragon.tasklist.order.orders.OrderRepository
+import io.miragon.tasklist.order.process.OrderProcessProcessApi
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -41,7 +41,7 @@ class OrderPlacement(
         val subject = "Order $orderId · ${customer.name} · ${total.toPlainString()} $CURRENCY"
         val instance = processes.startProcess(
             StartProcessByDefinitionCmd(
-                OrderProcess.ID,
+                OrderProcessProcessApi.PROCESS_ID.value,
                 mapOf(CommonRestrictions.BUSINESS_KEY to orderId, "orderId" to orderId, "subject" to subject),
             ),
         ).await()
