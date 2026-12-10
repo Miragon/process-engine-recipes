@@ -9,6 +9,8 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import io.miragon.miravelo.workshop.process.BikeRepairProcessApi;
+import io.miragon.miravelo.workshop.process.BikeRepairProcessApi.FlowNodes;
 import org.cibseven.bpm.engine.FormService;
 import org.cibseven.bpm.engine.ManagementService;
 import org.cibseven.bpm.engine.RuntimeService;
@@ -38,35 +40,35 @@ class BikeRepairProcessTest {
 
     @Test
     void walksAllFiveFormTypes() throws IOException {
-        ProcessInstance repair = runtimeService.startProcessInstanceByKey("bikeRepair");
+        ProcessInstance repair = runtimeService.startProcessInstanceByKey(BikeRepairProcessApi.PROCESS_ID.getValue());
         passSavePoint(repair);
 
-        Task checkInBike = openTask(repair, "userTask_checkInBike");
+        Task checkInBike = openTask(repair, FlowNodes.UserTaskCheckInBike.ELEMENT_ID);
         assertThat(formService.getTaskFormData(checkInBike.getId()).getFormFields())
                 .extracting(FormField::getId)
                 .containsExactly("frameNumber", "issueDescription");
         taskService.complete(checkInBike.getId(), Map.of("frameNumber", "WTU123", "issueDescription", "Rear brake rubs"));
         passSavePoint(repair);
 
-        Task diagnoseBike = openTask(repair, "userTask_diagnoseBike");
+        Task diagnoseBike = openTask(repair, FlowNodes.UserTaskDiagnoseBike.ELEMENT_ID);
         assertThat(diagnoseBike.getCamundaFormRef().getKey()).isEqualTo("diagnoseBike");
         assertThat(deployedForm(diagnoseBike)).contains("\"id\": \"diagnoseBike\"");
         taskService.complete(diagnoseBike.getId(), Map.of("findings", "Worn brake pads"));
         passSavePoint(repair);
 
-        Task repairBike = openTask(repair, "userTask_repairBike");
+        Task repairBike = openTask(repair, FlowNodes.UserTaskRepairBike.ELEMENT_ID);
         assertThat(repairBike.getFormKey()).isNull();
         assertThat(repairBike.getCamundaFormRef()).isNull();
         taskService.complete(repairBike.getId(), Map.of("workDone", "Replaced rear brake pads"));
         passSavePoint(repair);
 
-        Task checkRepairQuality = openTask(repair, "userTask_checkRepairQuality");
+        Task checkRepairQuality = openTask(repair, FlowNodes.UserTaskCheckRepairQuality.ELEMENT_ID);
         assertThat(checkRepairQuality.getFormKey()).isEqualTo("embedded:deployment:forms/check-repair-quality.html");
         assertThat(deployedForm(checkRepairQuality)).contains("cam-variable-name=\"brakesOk\"");
         taskService.complete(checkRepairQuality.getId(), Map.of("brakesOk", true, "gearsOk", true, "testRideOk", true));
         passSavePoint(repair);
 
-        Task choosePickupSlot = openTask(repair, "userTask_choosePickupSlot");
+        Task choosePickupSlot = openTask(repair, FlowNodes.UserTaskChoosePickupSlot.ELEMENT_ID);
         assertThat(choosePickupSlot.getFormKey()).isEqualTo("miravelo:choose-pickup-slot");
         assertThatThrownBy(() -> formService.getDeployedTaskForm(choosePickupSlot.getId()))
                 .hasMessageContaining("does not reference a deployed form");

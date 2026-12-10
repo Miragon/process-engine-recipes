@@ -14,6 +14,7 @@ The Modeler offers four form types for a user task: `<none>`, Camunda Forms, Emb
 | Spring Boot | 4.1.3 |
 | Java | 21 |
 | Gradle | 9.9.2 |
+| [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.1.0 |
 | Node.js | 22.12 or newer (`.nvmrc`: 24) |
 | React | 19.3.1 |
 | Vite | 8.3.5 |
@@ -129,7 +130,7 @@ Open the CIB seven Tasklist at <http://localhost:8080/webapp> and log in with `d
 
 ## Taste test
 
-`./gradlew build` runs [`BikeRepairProcessTest`](src/test/java/io/miragon/miravelo/workshop/BikeRepairProcessTest.java). It starts `bikeRepair` from the exploded classes, the same situation as a start from the IDE. For each task it checks the form definition the engine returns: the two generated form fields, the deployed Camunda Form, no form at all, the deployed embedded HTML and the external form key. Then it completes the task, executes the save point job behind it and finally expects the process instance to be ended.
+`./gradlew build` runs [`BikeRepairProcessTest`](src/test/java/io/miragon/miravelo/workshop/BikeRepairProcessTest.java). It starts `bikeRepair` from the exploded classes, the same situation as a start from the IDE. For each task it checks the form definition the engine returns: the two generated form fields, the deployed Camunda Form, no form at all, the deployed embedded HTML and the external form key. Then it completes the task, executes the save point job behind it and finally expects the process instance to be ended. The test takes the process id and the task ids from the [Process API](src/main/java/io/miragon/miravelo/workshop/process) that the bpmn-to-code Gradle plugin generates from the model on every build, so a renamed task breaks the build, not the test run.
 
 `./e2e.sh` checks the same from the jar and through the real UIs. It packages the jar, builds the frontend, starts both and runs [`e2e/forms.spec.ts`](e2e/forms.spec.ts). The spec opens tasks 1, 2 and 4 in the Tasklist and fills their forms, expects "Empty task" for tasks 3 and 5, completes those two through the mini frontend and expects the process instance to be completed. `UPDATE_SCREENSHOT=1 ./e2e.sh` refreshes the screenshots above.
 
