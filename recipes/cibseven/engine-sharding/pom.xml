@@ -19,7 +19,7 @@
     <properties>
         <java.version>21</java.version>
         <cibseven.version>3.0.0</cibseven.version>
-        <bpmn-to-code.version>7.0.1</bpmn-to-code.version>
+        <bpmn-to-code.version>7.1.0</bpmn-to-code.version>
     </properties>
 
     <dependencyManagement>
