@@ -30,7 +30,7 @@ services:
       start_period: 30s
 
   camunda:
-    image: camunda/camunda:8.10.12
+    image: camunda/camunda:8.10.13
     ports: ["8080:8080", "26500:26500", "9600:9600"]
     environment:
       JAVA_TOOL_OPTIONS: -Xms512m -Xmx1g
