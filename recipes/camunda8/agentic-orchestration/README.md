@@ -15,6 +15,7 @@ You want an AI agent to decide what happens next in a case, but the process must
 | Java | 21 |
 | [`connector-agentic-ai`](https://docs.camunda.io/docs/components/connectors/out-of-the-box-connectors/agentic-ai-aiagent-subprocess/) | 8.10.11 |
 | [LangChain4j](https://docs.langchain4j.dev) | 1.24.1 |
+| [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.1.0 |
 
 You need Docker or Podman with Compose and [Ollama](https://ollama.com) with a model that calls tools, by default `qwen3.8:27b` (17 GB). Versions are pinned in [`pom.xml`](pom.xml) and [`stack/docker-compose.yml`](stack/docker-compose.yml).
 
@@ -86,7 +87,7 @@ Stop the stack with `docker compose -f stack/docker-compose.yml down -v`.
 
 `./mvnw -B verify` needs Docker or Podman but no LLM: Camunda Process Test starts Camunda in a container, and WireMock plays the model APIs.
 
-- [`DamageReportWorkerProcessTest`](src/test/java/io/miragon/miravelo/damage/adapter/process/DamageReportWorkerProcessTest.java) covers all three next steps.
+- [`DamageReportWorkerProcessTest`](src/test/java/io/miragon/miravelo/damage/adapter/process/DamageReportWorkerProcessTest.java) covers all three next steps. It takes element ids from the [Process API](src/main/java/io/miragon/miravelo/damage/adapter/process) that bpmn-to-code generates from the worker model, and the job workers take their job types from it, so a renamed element or job type breaks the build.
 - [`DamageReportAgentProcessTest`](src/test/java/io/miragon/miravelo/damage/adapter/process/DamageReportAgentProcessTest.java) scripts the model with [`FakeLlm`](src/test/java/io/miragon/miravelo/damage/adapter/process/FakeLlm.java): a booked repair, a wait for the service team, and four failures that go to `Review agent result`.
 - [`OllamaDamageTriageTest`](src/test/java/io/miragon/miravelo/damage/adapter/outbound/llm/OllamaDamageTriageTest.java) and [`AnthropicDamageTriageTest`](src/test/java/io/miragon/miravelo/damage/adapter/outbound/llm/AnthropicDamageTriageTest.java) check each adapter's request and how it reads the answer.
 
@@ -111,6 +112,7 @@ Stop the stack with `docker compose -f stack/docker-compose.yml down -v`.
 - **Catch the limit.** `MAXIMUM_NUMBER_OF_MODEL_CALLS_REACHED` fails the job unless an error expression turns it into a BPMN error for a boundary event.
 - **Connector secrets need the prefix `SECRET_`.** `{{secrets.LLM_*}}` reads `SECRET_LLM_*`, which [`application.yaml`](src/main/resources/application.yaml) sets from `llm.ollama`.
 - **Customer text is data.** Both prompts put the report into a `<report>` block and remove its angle brackets, so it cannot close the block; that limits prompt injection but does not stop it.
+- **bpmn-to-code cannot read an ad hoc sub-process.** Its BPMN parser has no type for `adHocSubProcess`, so the Process API covers only the worker model; `DamageReportAgentProcessTest` names the agent model's elements by string.
 - **Without Ollama, no decision.** The jobs fail and end in an incident.
 - **Demo only:** H2 in memory, an unprotected API, the `demo` user and services that only log.
 

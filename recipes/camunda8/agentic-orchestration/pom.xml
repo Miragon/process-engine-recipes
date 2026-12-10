@@ -23,6 +23,7 @@
         <!-- The LangChain4j version that connector-agentic-ai brings, so the classpath holds one LangChain4j. -->
         <langchain4j.version>1.24.1</langchain4j.version>
         <wiremock.version>3.13.2</wiremock.version>
+        <bpmn-to-code.version>7.1.0</bpmn-to-code.version>
     </properties>
 
     <dependencyManagement>
@@ -67,6 +68,11 @@
             <artifactId>langchain4j-anthropic</artifactId>
             <version>${langchain4j.version}</version>
         </dependency>
+        <dependency>
+            <groupId>io.miragon</groupId>
+            <artifactId>bpmn-to-code-runtime</artifactId>
+            <version>${bpmn-to-code.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -85,4 +91,30 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>io.miragon</groupId>
+                <artifactId>bpmn-to-code-maven</artifactId>
+                <version>${bpmn-to-code.version}</version>
+                <executions>
+                    <execution>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate-bpmn-api</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <baseDir>${project.basedir}</baseDir>
+                    <filePattern>src/main/resources/bpmn/damage-report-worker.bpmn</filePattern>
+                    <outputFolderPath>${project.basedir}/src/main/java</outputFolderPath>
+                    <packagePath>io.miragon.miravelo.damage.adapter.process</packagePath>
+                    <outputLanguage>JAVA</outputLanguage>
+                    <processEngine>ZEEBE</processEngine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
