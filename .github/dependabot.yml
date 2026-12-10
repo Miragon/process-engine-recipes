@@ -54,6 +54,7 @@ updates:
     cooldown:
       default-days: 7
     ignore:
+      # Camunda 7.24, the last community release, runs on Spring Boot 3.5; drop this once a Camunda 7 starter supports Spring Boot 4.
       - dependency-name: 'org.springframework.boot:*'
         versions: ['>=4.0.0']
     groups:

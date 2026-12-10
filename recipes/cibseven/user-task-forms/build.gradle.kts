@@ -13,6 +13,8 @@ repositories {
     mavenCentral()
 }
 
+// CIB seven 3.0 brings com.sun.xml.bind next to Spring Boot's org.glassfish.jaxb, and bootJar fails on their duplicate jaxb-core jar.
+// Drop this once the CIB seven starter no longer depends on com.sun.xml.bind.
 configurations.runtimeClasspath {
     exclude(group = "com.sun.xml.bind")
 }
