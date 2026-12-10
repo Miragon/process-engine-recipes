@@ -6,6 +6,7 @@ import io.miragon.tasklist.payment.engine.IncidentRequired
 import io.miragon.tasklist.payment.engine.RetryLater
 import io.miragon.tasklist.payment.engine.ServiceTask
 import io.miragon.tasklist.payment.engine.ServiceTaskWorkers
+import io.miragon.tasklist.payment.process.ServiceTasks
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.time.Duration
@@ -28,7 +29,7 @@ class ReportResultWorker(
     private val log = LoggerFactory.getLogger(javaClass)
 
     init {
-        workers.register("payment.reportResult", setOf("paymentId", "paymentStatus", "rejectionReason"), ::report)
+        workers.register(ServiceTasks.PAYMENT_REPORT_RESULT, setOf("paymentId", "paymentStatus", "rejectionReason"), ::report)
     }
 
     private fun report(job: ServiceTask): Map<String, Any?> {

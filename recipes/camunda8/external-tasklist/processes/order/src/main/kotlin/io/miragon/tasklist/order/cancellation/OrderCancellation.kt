@@ -3,10 +3,10 @@ package io.miragon.tasklist.order.cancellation
 import dev.bpmcrafters.processengineapi.correlation.CorrelationApi
 import io.miragon.tasklist.contract.DomainConflict
 import io.miragon.tasklist.order.orders.OrderNotFound
-import io.miragon.tasklist.order.orders.OrderProcess
 import io.miragon.tasklist.order.orders.OrderRepository
 import io.miragon.tasklist.order.orders.OrderStatus
 import io.miragon.tasklist.order.orders.correlateToOrder
+import io.miragon.tasklist.order.process.Messages
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -28,7 +28,7 @@ class OrderCancellation(
 
         val cancelReason = reason?.trim()?.ifEmpty { null }
         orders.recordCancellation(order.id, cancelReason)
-        if (!messages.correlateToOrder(OrderProcess.ORDER_CANCELED, order.id, mapOf("cancelReason" to cancelReason))) {
+        if (!messages.correlateToOrder(Messages.ORDER_CANCELED, order.id, mapOf("cancelReason" to cancelReason))) {
             throw DomainConflict("The order can no longer be canceled.")
         }
     }

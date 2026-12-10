@@ -31,6 +31,7 @@
         <springdoc.version>3.2.1</springdoc.version>
         <process-engine-api.version>1.8</process-engine-api.version>
         <process-engine-adapter-c8.version>2026.11.1</process-engine-adapter-c8.version>
+        <bpmn-to-code.version>7.1.0</bpmn-to-code.version>
         <!-- Aligned with the versions the Camunda 8.10 client is built against -->
         <jackson-bom.version>3.2.4</jackson-bom.version>
         <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
@@ -73,6 +74,12 @@
                 <artifactId>tasklist-contract</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- Runtime types of the Process API that bpmn-to-code generates from the BPMN models -->
+            <dependency>
+                <groupId>io.miragon</groupId>
+                <artifactId>bpmn-to-code-runtime</artifactId>
+                <version>${bpmn-to-code.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -109,6 +116,17 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <configuration>
                         <failIfNoTests>true</failIfNoTests>
+                    </configuration>
+                </plugin>
+                <!-- Generates the Process API from the BPMN models on every build; each module sets its models and package -->
+                <plugin>
+                    <groupId>io.miragon</groupId>
+                    <artifactId>bpmn-to-code-maven</artifactId>
+                    <version>${bpmn-to-code.version}</version>
+                    <configuration>
+                        <baseDir>${project.basedir}</baseDir>
+                        <outputLanguage>KOTLIN</outputLanguage>
+                        <processEngine>ZEEBE</processEngine>
                     </configuration>
                 </plugin>
                 <plugin>

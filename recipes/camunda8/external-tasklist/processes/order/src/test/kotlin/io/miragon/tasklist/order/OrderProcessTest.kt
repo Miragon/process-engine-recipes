@@ -9,6 +9,8 @@ import io.camunda.process.test.api.assertions.UserTaskSelectors.byElementId
 import io.miragon.tasklist.contract.UserContext
 import io.miragon.tasklist.fakepayment.FakePaymentApp
 import io.miragon.tasklist.order.AppClient.Companion.contextOf
+import io.miragon.tasklist.order.process.Messages
+import io.miragon.tasklist.order.process.OrderProcessProcessApi.FlowNodes
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.BeforeEach
@@ -66,7 +68,7 @@ class OrderProcessTest(
         assertThat(byKey(processInstanceKey)).isActive()
             .hasVariable("orderId", orderId)
             .hasVariable("subject", "Order $orderId · Alice Smith · 129.90 EUR")
-        val task = openTask(processInstanceKey, "userTask_checkOrder")
+        val task = openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID)
         assertThat(task.businessId).isEqualTo(orderId)
         assertThat(task.candidateGroups).containsExactly("sales")
         assertThat(task.customHeaders).containsEntry("domain", "order")
@@ -105,7 +107,7 @@ class OrderProcessTest(
         payments.failNext(1)
         val (orderId, processInstanceKey) = placeOrder()
 
-        assertThat(complete(openTask(processInstanceKey, "userTask_checkOrder"), sales, mapOf("approved" to true)).status).isEqualTo(204)
+        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(204)
 
         // The payment application answers 503 first, so the worker retries after a backoff.
         await().atMost(Duration.ofSeconds(30)).until { payments.requestsFor(orderId).size == 2 }
@@ -115,7 +117,7 @@ class OrderProcessTest(
             .containsEntry("customer", mapOf("name" to "Alice Smith", "email" to "alice@example.com"))
             .containsEntry("callbackUrl", "$BASE_URL/api/v1/orders/$orderId/payment-result")
         assertThat((second.body["amount"] as Number).toDouble()).isEqualTo(129.9)
-        assertThat(byKey(processInstanceKey)).isWaitingForMessage("paymentReceived", orderId)
+        assertThat(byKey(processInstanceKey)).isWaitingForMessage(Messages.PAYMENT_RECEIVED.value, orderId)
         assertThat(order(orderId)["payment"]["paymentId"].asString()).isEqualTo("PAY-$orderId")
 
         val paid = mapOf("paymentId" to "PAY-$orderId", "status" to "PAID")
@@ -125,7 +127,7 @@ class OrderProcessTest(
         assertThat(app.post(callback, paid + ("status" to "REJECTED")).status).isEqualTo(409)
         assertThat(order(orderId)["status"].asString()).isEqualTo("PREPARING")
 
-        val task = openTask(processInstanceKey, "userTask_prepareDelivery")
+        val task = openTask(processInstanceKey, FlowNodes.UserTaskPrepareDelivery.ELEMENT_ID)
         assertThat(task.candidateGroups).containsExactly("warehouse")
         assertThat(task.customHeaders).containsEntry("domain", "order")
         assertThat(task.externalFormReference).isEqualTo("prepare-delivery@1")
@@ -153,7 +155,7 @@ class OrderProcessTest(
         val packed = halfPacked + ("items" to listOf(mapOf("itemId" to "city-helmet", "ready" to true), mapOf("itemId" to "folding-lock", "ready" to true)))
         assertThat(complete(task, warehouse, packed).status).isEqualTo(204)
 
-        assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements("endEvent_orderShipped")
+        assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements(FlowNodes.EndEventOrderShipped.ELEMENT_ID)
         assertThat(order(orderId)["status"].asString()).isEqualTo("SHIPPED")
         assertThat(order(orderId)["shippingDate"].asString()).isEqualTo(shippingDate)
     }
@@ -161,14 +163,14 @@ class OrderProcessTest(
     @Test
     fun `declines an order only with a reason`() {
         val (orderId, processInstanceKey) = placeOrder()
-        val task = openTask(processInstanceKey, "userTask_checkOrder")
+        val task = openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID)
 
         val withoutReason = complete(task, sales, mapOf("approved" to false))
         assertThat(withoutReason.status).isEqualTo(422)
         assertThat(withoutReason.json["errors"].values().single()["field"].asString()).isEqualTo("comment")
         assertThat(complete(task, sales, mapOf("approved" to false, "comment" to "Out of stock until spring")).status).isEqualTo(204)
 
-        assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements("endEvent_orderDeclined")
+        assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements(FlowNodes.EndEventOrderDeclined.ELEMENT_ID)
         assertThat(order(orderId)["status"].asString()).isEqualTo("DECLINED")
         assertThat(order(orderId)["checkComment"].asString()).isEqualTo("Out of stock until spring")
         assertThat(payments.requests).isEmpty()
@@ -177,12 +179,12 @@ class OrderProcessTest(
     @Test
     fun `cancels the order and its open task when the customer cancels while sales checks it`() {
         val (orderId, processInstanceKey) = placeOrder()
-        val task = openTask(processInstanceKey, "userTask_checkOrder")
+        val task = openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID)
 
         assertThat(app.post("/api/v1/orders/$orderId/cancellation", mapOf("reason" to "Found a cheaper helmet")).status).isEqualTo(204)
 
-        assertThat(byElementId("userTask_checkOrder", processInstanceKey)).isCanceled()
-        assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements("endEvent_orderCanceled")
+        assertThat(byElementId(FlowNodes.UserTaskCheckOrder.ELEMENT_ID, processInstanceKey)).isCanceled()
+        assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements(FlowNodes.EndEventOrderCanceled.ELEMENT_ID)
         assertThat(order(orderId)["status"].asString()).isEqualTo("CANCELED")
         assertThat(order(orderId)["cancelReason"].asString()).isEqualTo("Found a cheaper helmet")
 
@@ -195,17 +197,17 @@ class OrderProcessTest(
     @Test
     fun `keeps an approved order and cancels it when the payment is rejected`() {
         val (orderId, processInstanceKey) = placeOrder()
-        assertThat(complete(openTask(processInstanceKey, "userTask_checkOrder"), sales, mapOf("approved" to true)).status).isEqualTo(204)
+        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(204)
 
         val cancellation = app.post("/api/v1/orders/$orderId/cancellation", mapOf("reason" to "Too late"))
         assertThat(cancellation.status).isEqualTo(409)
         assertThat(cancellation.json["detail"].asString()).isEqualTo("The order can no longer be canceled.")
 
-        assertThat(byKey(processInstanceKey)).isWaitingForMessage("paymentRejected", orderId)
+        assertThat(byKey(processInstanceKey)).isWaitingForMessage(Messages.PAYMENT_REJECTED.value, orderId)
         val rejected = mapOf("paymentId" to "PAY-$orderId", "status" to "REJECTED", "reason" to "Card expired")
         assertThat(app.post("/api/v1/orders/$orderId/payment-result", rejected).status).isEqualTo(204)
 
-        assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements("endEvent_orderNotPaid")
+        assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements(FlowNodes.EndEventOrderNotPaid.ELEMENT_ID)
         val order = order(orderId)
         assertThat(order["status"].asString()).isEqualTo("NOT_PAID")
         assertThat(order["payment"]).isEqualTo(json("""{"paymentId": "PAY-$orderId", "status": "REJECTED", "reason": "Card expired"}"""))
@@ -228,7 +230,7 @@ class OrderProcessTest(
         payments.refuseWith(HttpStatus.CONFLICT)
         val (orderId, processInstanceKey) = placeOrder()
 
-        assertThat(complete(openTask(processInstanceKey, "userTask_checkOrder"), sales, mapOf("approved" to true)).status).isEqualTo(204)
+        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(204)
 
         assertThat(byKey(processInstanceKey)).hasActiveIncidents()
         val incident = camunda.newIncidentSearchRequest().filter { it.processInstanceKey(processInstanceKey) }.send().join().items().single()

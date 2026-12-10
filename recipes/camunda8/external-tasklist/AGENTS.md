@@ -6,6 +6,8 @@ The contracts are in `docs/architecture.md`, `tasklist-contract/` and the OpenAP
 
 The tasklist UI is `tasklist/` (React, Vite, npm). `npm run dev` serves it with `/api` proxied to the task manager on port 8090 (`TASKMANAGER_URL` overrides it); after the task manager's API changed, refresh `docs/api/taskmanager.json` and run `npm run generate:api`. `UPDATE_SCREENSHOT=1 ./e2e.sh` refreshes `images/tasklist.png`.
 
+The Process API in `processes/*/src/main/kotlin/.../process/` is generated from the BPMN models by the bpmn-to-code Maven plugin on every build and committed; never edit it by hand. Take process ids, job types, messages and element ids from it instead of string literals. The task manager's test fixture `review.bpmn` has no generated API: its element id `start` is reserved by bpmn-to-code.
+
 Dependabot does not update the Node version in `pom.xml`, and the frontends stay on TypeScript 6 until typescript-eslint supports 7. `docs/history/` is the original thesis material and is not maintained.
 
 ## Design system (mandatory)

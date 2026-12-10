@@ -3,6 +3,7 @@ package io.miragon.tasklist.payment.deadline
 import io.miragon.tasklist.payment.PaymentDecision
 import io.miragon.tasklist.payment.PaymentRepository
 import io.miragon.tasklist.payment.engine.ServiceTaskWorkers
+import io.miragon.tasklist.payment.process.ServiceTasks
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -13,8 +14,8 @@ class PaymentDeadlineWorkers(private val payments: PaymentRepository, workers: S
     private val log = LoggerFactory.getLogger(javaClass)
 
     init {
-        workers.register("payment.sendReminder", setOf("paymentId")) { sendReminder(it.string("paymentId")); emptyMap() }
-        workers.register("payment.markOverdue", setOf("paymentId")) { markOverdue(it.string("paymentId")) }
+        workers.register(ServiceTasks.PAYMENT_SEND_REMINDER, setOf("paymentId")) { sendReminder(it.string("paymentId")); emptyMap() }
+        workers.register(ServiceTasks.PAYMENT_MARK_OVERDUE, setOf("paymentId")) { markOverdue(it.string("paymentId")) }
     }
 
     private fun sendReminder(paymentId: String) {

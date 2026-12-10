@@ -7,6 +7,7 @@ import io.miragon.tasklist.order.engine.ServiceTask
 import io.miragon.tasklist.order.engine.ServiceTaskWorkers
 import io.miragon.tasklist.order.orders.CURRENCY
 import io.miragon.tasklist.order.orders.OrderRepository
+import io.miragon.tasklist.order.process.ServiceTasks
 import org.springframework.stereotype.Component
 import java.time.Duration
 
@@ -23,7 +24,7 @@ class RequestPaymentWorker(
 ) {
 
     init {
-        workers.register("order.requestPayment", setOf("orderId"), ::requestPayment)
+        workers.register(ServiceTasks.ORDER_REQUEST_PAYMENT, setOf("orderId"), ::requestPayment)
     }
 
     private fun requestPayment(job: ServiceTask): Map<String, Any?> {

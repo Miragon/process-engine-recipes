@@ -16,6 +16,7 @@ You run several process applications on one Camunda 8 cluster, each with its own
 | Java | 25 |
 | Spring Boot / Kotlin | 4.2.0 / 2.4.21 |
 | Process Engine API (bpm-crafters) / its C8 adapter, core | 1.8 / 2026.11.1 |
+| [bpmn-to-code](https://github.com/Miragon/bpmn-to-code) | 7.1.0 |
 | React / JSON Forms / nginx (tasklist) | 19.3 / 3.8 / 1.31.8 |
 | Node.js (downloaded by the build) / Playwright | 26.13.0 / 1.64.1 |
 
@@ -39,7 +40,7 @@ The tasklist runs behind nginx on port 3000 and talks only to the task manager. 
 | --- | --- |
 | [`tasklist-contract/`](tasklist-contract) | The provider API `/tasklist/v1` with `@EnableTasklistProvider`, `TaskContext`, `FormView` and the form protocol |
 | [`taskmanager/`](taskmanager) | Listener, projection, the tasklist API `/api`, forwarding, reconciler, server-sent events |
-| [`processes/order/`](processes/order), [`processes/payment/`](processes/payment) | The two process applications: their processes, forms, micro-frontend and REST APIs |
+| [`processes/order/`](processes/order), [`processes/payment/`](processes/payment) | The two process applications: their processes, forms, micro-frontend and REST APIs. Code and tests take process ids, job types, messages and element ids from the Process API that bpmn-to-code generates from each model, so a renamed element breaks the build |
 | [`tasklist/`](tasklist) | The tasklist in the Miragon design ([design record](docs/design/decision.md)) |
 | [`stack/`](stack), [`e2e/`](e2e) | The compose stack and the Playwright specs of `./e2e.sh` |
 | [`docs/`](docs) | [Architecture and contracts](docs/architecture.md), [OpenAPI documents](docs/api), [history](docs/history) |
