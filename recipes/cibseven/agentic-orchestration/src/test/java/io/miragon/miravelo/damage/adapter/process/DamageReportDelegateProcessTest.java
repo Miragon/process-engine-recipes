@@ -1,5 +1,6 @@
 package io.miragon.miravelo.damage.adapter.process;
 
+import io.miragon.miravelo.damage.adapter.process.DamageReportDelegateProcessApi.FlowNodes;
 import org.cibseven.bpm.engine.HistoryService;
 import org.cibseven.bpm.engine.ManagementService;
 import org.cibseven.bpm.engine.ProcessEngine;
@@ -45,9 +46,9 @@ class DamageReportDelegateProcessTest {
         ProcessJobs.runUntilIdle(managementService, damageReport);
 
         assertThat(damageReport).isEnded()
-                .hasPassedInOrder("serviceTask_lookUpContract", "serviceTask_triageDamage", "serviceTask_bookRepair",
-                        "endEvent_damageReportHandled")
-                .hasNotPassed("serviceTask_orderReplacementBike", "userTask_assessDamage");
+                .hasPassedInOrder(FlowNodes.ServiceTaskLookUpContract.ELEMENT_ID, FlowNodes.ServiceTaskTriageDamage.ELEMENT_ID,
+                        FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.EndEventDamageReportHandled.ELEMENT_ID)
+                .hasNotPassed(FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID, FlowNodes.UserTaskAssessDamage.ELEMENT_ID);
         assertThat(variable(damageReport, "nextStep")).isEqualTo("REPAIR");
         assertThat(variable(damageReport, "repairOrderId")).isEqualTo("REPAIR-C-4711");
     }
@@ -58,8 +59,8 @@ class DamageReportDelegateProcessTest {
         ProcessJobs.runUntilIdle(managementService, damageReport);
 
         assertThat(damageReport).isEnded()
-                .hasPassed("serviceTask_orderReplacementBike")
-                .hasNotPassed("serviceTask_bookRepair", "userTask_assessDamage");
+                .hasPassed(FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID)
+                .hasNotPassed(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.UserTaskAssessDamage.ELEMENT_ID);
         assertThat(variable(damageReport, "replacementOrderId")).isEqualTo("REPLACEMENT-C-4711");
     }
 
@@ -68,13 +69,13 @@ class DamageReportDelegateProcessTest {
         var damageReport = startDamageReport("Please call me back.");
         ProcessJobs.runUntilIdle(managementService, damageReport);
 
-        assertThat(damageReport).isWaitingAt("userTask_assessDamage")
-                .hasNotPassed("serviceTask_bookRepair", "serviceTask_orderReplacementBike");
+        assertThat(damageReport).isWaitingAt(FlowNodes.UserTaskAssessDamage.ELEMENT_ID)
+                .hasNotPassed(FlowNodes.ServiceTaskBookRepair.ELEMENT_ID, FlowNodes.ServiceTaskOrderReplacementBike.ELEMENT_ID);
         assertThat(variable(damageReport, "nextStep")).isEqualTo("SERVICE_TEAM");
     }
 
     private ProcessInstance startDamageReport(String report) {
-        return runtimeService.startProcessInstanceByKey("damageReportDelegate",
+        return runtimeService.startProcessInstanceByKey(DamageReportDelegateProcessApi.PROCESS_ID.getValue(),
                 Map.of("contractId", "C-4711", "damageReport", report));
     }
 
