@@ -1,0 +1,6 @@
+name: cibseven-long-running-external-tasks
+problem: "Run external task work that takes longer than the lock: hold the task with a heartbeat, or complete it and wait for a reply from the other system or from your own service."
+engine: CIB seven 3.0
+language: Kotlin
+java: "21"
+build: ./gradlew build

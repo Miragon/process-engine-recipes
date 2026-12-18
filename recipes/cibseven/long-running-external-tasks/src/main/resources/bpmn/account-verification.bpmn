@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="definitions_accountVerification" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="accountVerification" name="Account verification" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:startEvent id="startEvent_accountVerificationRequested" name="Account check requested" camunda:asyncBefore="true">
+      <bpmn:outgoing>flow_accountVerificationRequestedToRequestAccountVerification</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="serviceTask_requestAccountVerification" name="Request account verification" camunda:type="external" camunda:topic="payment.requestAccountVerification">
+      <bpmn:documentation>The worker completes at once with the external task id as accountVerificationRequestId and only then hands the verification to its own executor, which calls the bank and correlates the result. No asyncAfter: completing this task reaches the receive task in the same transaction.</bpmn:documentation>
+      <bpmn:incoming>flow_accountVerificationRequestedToRequestAccountVerification</bpmn:incoming>
+      <bpmn:outgoing>flow_requestAccountVerificationToReceiveAccountVerification</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:receiveTask id="receiveTask_receiveAccountVerification" name="Receive account verification" messageRef="message_paymentAccountVerified" camunda:asyncAfter="true">
+      <bpmn:documentation>Waits for the result the executor of this service correlates by accountVerificationRequestId. No external task and no lock exist while the process waits here.</bpmn:documentation>
+      <bpmn:incoming>flow_requestAccountVerificationToReceiveAccountVerification</bpmn:incoming>
+      <bpmn:outgoing>flow_receiveAccountVerificationToAccountVerified</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:boundaryEvent id="event_verificationDeadlinePassed" name="Verification deadline passed" attachedToRef="receiveTask_receiveAccountVerification">
+      <bpmn:documentation>accountVerificationDeadline is set when the process starts: start time plus payment.verification-timeout. The only rescue when the in-memory verification is lost.</bpmn:documentation>
+      <bpmn:outgoing>flow_verificationDeadlinePassedToManualVerificationNeeded</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${accountVerificationDeadline}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="endEvent_manualVerificationNeeded" name="Manual verification needed">
+      <bpmn:incoming>flow_verificationDeadlinePassedToManualVerificationNeeded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_verificationDeadlinePassedToManualVerificationNeeded" sourceRef="event_verificationDeadlinePassed" targetRef="endEvent_manualVerificationNeeded" />
+    <bpmn:endEvent id="endEvent_accountVerified" name="Account verified">
+      <bpmn:incoming>flow_receiveAccountVerificationToAccountVerified</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_receiveAccountVerificationToAccountVerified" sourceRef="receiveTask_receiveAccountVerification" targetRef="endEvent_accountVerified" />
+    <bpmn:sequenceFlow id="flow_requestAccountVerificationToReceiveAccountVerification" sourceRef="serviceTask_requestAccountVerification" targetRef="receiveTask_receiveAccountVerification" />
+    <bpmn:sequenceFlow id="flow_accountVerificationRequestedToRequestAccountVerification" sourceRef="startEvent_accountVerificationRequested" targetRef="serviceTask_requestAccountVerification" />
+  </bpmn:process>
+  <bpmn:message id="message_paymentAccountVerified" name="payment.accountVerified" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_accountVerification">
+    <bpmndi:BPMNPlane id="BPMNPlane_accountVerification" bpmnElement="accountVerification">
+      <bpmndi:BPMNShape id="BPMNShape_startEvent_accountVerificationRequested" bpmnElement="startEvent_accountVerificationRequested">
+        <dc:Bounds x="80" y="121" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="61" y="163" width="75" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_requestAccountVerification" bpmnElement="serviceTask_requestAccountVerification">
+        <dc:Bounds x="176" y="99" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_receiveTask_receiveAccountVerification" bpmnElement="receiveTask_receiveAccountVerification">
+        <dc:Bounds x="336" y="99" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_event_verificationDeadlinePassed" bpmnElement="event_verificationDeadlinePassed">
+        <dc:Bounds x="393" y="161" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="433" y="181" width="96" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_manualVerificationNeeded" bpmnElement="endEvent_manualVerificationNeeded">
+        <dc:Bounds x="496" y="258" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="466" y="300" width="96" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_accountVerified" bpmnElement="endEvent_accountVerified">
+        <dc:Bounds x="496" y="121" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="480" y="87" width="68" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_verificationDeadlinePassedToManualVerification" bpmnElement="flow_verificationDeadlinePassedToManualVerificationNeeded">
+        <di:waypoint x="411" y="197" />
+        <di:waypoint x="411" y="276" />
+        <di:waypoint x="496" y="276" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_receiveAccountVerificationToAccountVerified" bpmnElement="flow_receiveAccountVerificationToAccountVerified">
+        <di:waypoint x="436" y="139" />
+        <di:waypoint x="496" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_requestAccountVerificationToReceiveAccount" bpmnElement="flow_requestAccountVerificationToReceiveAccountVerification">
+        <di:waypoint x="276" y="139" />
+        <di:waypoint x="336" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_accountVerificationRequestedToRequestAccount" bpmnElement="flow_accountVerificationRequestedToRequestAccountVerification">
+        <di:waypoint x="116" y="139" />
+        <di:waypoint x="176" y="139" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

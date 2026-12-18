@@ -1,0 +1,15 @@
+# The worker's external task client needs the port before the server starts, so the tests use a fixed one.
+server:
+  port: 18080
+
+camunda:
+  bpm:
+    client:
+      # A short lock, so the slow work below takes three times as long as the lock.
+      lock-duration: 2000
+
+simulated:
+  ident-service:
+    verification-time: PT6S
+  bank:
+    verification-time: PT6S

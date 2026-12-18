@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="definitions_creditCheck" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="creditCheck" name="Credit check" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:startEvent id="startEvent_creditCheckRequested" name="Credit check requested" camunda:asyncBefore="true">
+      <bpmn:outgoing>flow_creditCheckRequestedToRequestCreditCheck</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="serviceTask_requestCreditCheck" name="Request credit check" camunda:type="external" camunda:topic="creditCheck.requestCreditCheck">
+      <bpmn:documentation>Send: the worker hands the request to the credit agency and completes at once, with the external task id as creditCheckRequestId. No asyncAfter: completing this task reaches the receive task in the same transaction, so a reply finds the wait state as soon as the request counts as sent.</bpmn:documentation>
+      <bpmn:incoming>flow_creditCheckRequestedToRequestCreditCheck</bpmn:incoming>
+      <bpmn:outgoing>flow_requestCreditCheckToReceiveCreditCheckResult</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:receiveTask id="receiveTask_receiveCreditCheckResult" name="Receive credit check result" messageRef="message_creditCheckResultReceived" camunda:asyncAfter="true">
+      <bpmn:documentation>Reply: waits for the result of the credit agency, correlated by creditCheckRequestId. No external task and no lock exist while the process waits here.</bpmn:documentation>
+      <bpmn:incoming>flow_requestCreditCheckToReceiveCreditCheckResult</bpmn:incoming>
+      <bpmn:outgoing>flow_receiveCreditCheckResultToCreditCheckCompleted</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:boundaryEvent id="event_replyDeadlinePassed" name="Reply deadline passed" attachedToRef="receiveTask_receiveCreditCheckResult">
+      <bpmn:documentation>creditCheckReplyDeadline is set when the process starts: start time plus credit-check.reply-timeout.</bpmn:documentation>
+      <bpmn:outgoing>flow_replyDeadlinePassedToCreditCheckTimedOut</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${creditCheckReplyDeadline}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="endEvent_creditCheckTimedOut" name="Credit check timed out">
+      <bpmn:incoming>flow_replyDeadlinePassedToCreditCheckTimedOut</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_replyDeadlinePassedToCreditCheckTimedOut" sourceRef="event_replyDeadlinePassed" targetRef="endEvent_creditCheckTimedOut" />
+    <bpmn:endEvent id="endEvent_creditCheckCompleted" name="Credit check completed">
+      <bpmn:incoming>flow_receiveCreditCheckResultToCreditCheckCompleted</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_receiveCreditCheckResultToCreditCheckCompleted" sourceRef="receiveTask_receiveCreditCheckResult" targetRef="endEvent_creditCheckCompleted" />
+    <bpmn:sequenceFlow id="flow_requestCreditCheckToReceiveCreditCheckResult" sourceRef="serviceTask_requestCreditCheck" targetRef="receiveTask_receiveCreditCheckResult" />
+    <bpmn:sequenceFlow id="flow_creditCheckRequestedToRequestCreditCheck" sourceRef="startEvent_creditCheckRequested" targetRef="serviceTask_requestCreditCheck" />
+  </bpmn:process>
+  <bpmn:message id="message_creditCheckResultReceived" name="creditCheck.resultReceived" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_creditCheck">
+    <bpmndi:BPMNPlane id="BPMNPlane_creditCheck" bpmnElement="creditCheck">
+      <bpmndi:BPMNShape id="BPMNShape_startEvent_creditCheckRequested" bpmnElement="startEvent_creditCheckRequested">
+        <dc:Bounds x="80" y="121" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="61" y="163" width="75" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_requestCreditCheck" bpmnElement="serviceTask_requestCreditCheck">
+        <dc:Bounds x="176" y="99" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_receiveTask_receiveCreditCheckResult" bpmnElement="receiveTask_receiveCreditCheckResult">
+        <dc:Bounds x="336" y="99" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_event_replyDeadlinePassed" bpmnElement="event_replyDeadlinePassed">
+        <dc:Bounds x="393" y="161" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="433" y="181" width="68" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_creditCheckTimedOut" bpmnElement="endEvent_creditCheckTimedOut">
+        <dc:Bounds x="496" y="258" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="470" y="300" width="89" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_creditCheckCompleted" bpmnElement="endEvent_creditCheckCompleted">
+        <dc:Bounds x="496" y="121" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="477" y="73" width="75" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_replyDeadlinePassedToCreditCheckTimedOut" bpmnElement="flow_replyDeadlinePassedToCreditCheckTimedOut">
+        <di:waypoint x="411" y="197" />
+        <di:waypoint x="411" y="276" />
+        <di:waypoint x="496" y="276" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_receiveCreditCheckResultToCreditCheckCompleted" bpmnElement="flow_receiveCreditCheckResultToCreditCheckCompleted">
+        <di:waypoint x="436" y="139" />
+        <di:waypoint x="496" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_requestCreditCheckToReceiveCreditCheckResult" bpmnElement="flow_requestCreditCheckToReceiveCreditCheckResult">
+        <di:waypoint x="276" y="139" />
+        <di:waypoint x="336" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_creditCheckRequestedToRequestCreditCheck" bpmnElement="flow_creditCheckRequestedToRequestCreditCheck">
+        <di:waypoint x="116" y="139" />
+        <di:waypoint x="176" y="139" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
