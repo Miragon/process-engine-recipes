@@ -67,9 +67,10 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
-          # One cache per recipe, keyed on its own build files, so the recipes do not evict each other and a
-          # Maven Central outage only hits the dependencies a change adds. The Maven wrapper distribution is
-          # cached with the recipe, because the shared wrapper cache only holds the version of its first writer.
+          # One cache per recipe, keyed on its own build files: a key shared by all recipes would only hold the
+          # dependencies of the job that saved it first. For the same reason the Maven wrapper distribution is
+          # cached with the recipe, as the recipes pin different Maven versions. A Maven Central outage then only
+          # hits the dependencies a change adds.
           cache: ${{ env.BUILD_TOOL }}
           cache-dependency-path: |
             recipes/${{ matrix.recipe }}/**/pom.xml
@@ -79,16 +80,8 @@ jobs:
           cache-path: |
             ${{ env.BUILD_TOOL == 'maven' && '~/.m2/repository' || '' }}
             ${{ env.BUILD_TOOL == 'maven' && '~/.m2/wrapper' || '' }}
-      - name: Count cached artifacts before build
-        run: find ~/.m2/repository ~/.gradle/caches/modules-2/files-2.1 ~/.m2/wrapper ~/.gradle/wrapper -type f \( -name '*.jar' -o -name '*.pom' -o -name '*.zip' \) 2>/dev/null | wc -l | tee /tmp/artifacts-before
       - name: Build
         run: eval "$BUILD_COMMAND"
-      - name: Count downloaded artifacts
-        if: always()
-        run: |
-          after=$(find ~/.m2/repository ~/.gradle/caches/modules-2/files-2.1 ~/.m2/wrapper ~/.gradle/wrapper -type f \( -name '*.jar' -o -name '*.pom' -o -name '*.zip' \) 2>/dev/null | wc -l)
-          echo "downloaded artifacts: $((after - $(cat /tmp/artifacts-before)))"
-          du -sh ~/.m2/repository ~/.m2/wrapper ~/.gradle/caches ~/.gradle/wrapper 2>/dev/null || true
       - name: End-to-end test
         if: hashFiles(format('recipes/{0}/e2e.sh', matrix.recipe)) != ''
         run: |
