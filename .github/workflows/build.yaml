@@ -54,6 +54,7 @@ jobs:
         run: |
           echo "JAVA_VERSION=$(yq -r .java recipe.yaml)" >> "$GITHUB_ENV"
           echo "BUILD_COMMAND=$(yq -r .build recipe.yaml)" >> "$GITHUB_ENV"
+          if [ -f gradlew ]; then echo "BUILD_TOOL=gradle"; else echo "BUILD_TOOL=maven"; fi >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -66,6 +67,19 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
+          # One cache per recipe, keyed on its own build files: a key shared by all recipes would only hold the
+          # dependencies of the job that saved it first. For the same reason the Maven wrapper distribution is
+          # cached with the recipe, as the recipes pin different Maven versions. A Maven Central outage then only
+          # hits the dependencies a change adds.
+          cache: ${{ env.BUILD_TOOL }}
+          cache-dependency-path: |
+            recipes/${{ matrix.recipe }}/**/pom.xml
+            recipes/${{ matrix.recipe }}/**/*.gradle*
+            recipes/${{ matrix.recipe }}/**/*.versions.toml
+            recipes/${{ matrix.recipe }}/**/*-wrapper.properties
+          cache-path: |
+            ${{ env.BUILD_TOOL == 'maven' && '~/.m2/repository' || '' }}
+            ${{ env.BUILD_TOOL == 'maven' && '~/.m2/wrapper' || '' }}
       - name: Build
         run: eval "$BUILD_COMMAND"
       - name: End-to-end test
