@@ -35,5 +35,5 @@ export interface TaskChanged {
   domain: string;
 }
 
-/** Outcome of `POST /api/tasks/{key}/completion`: 204 completed, 202 accepted while Camunda's listeners still run. */
+/** Outcome of `POST /api/tasks/{key}/completion`: 204 completed, 202 stored by the application, which completes the task next. */
 export type Completion = 'completed' | 'accepted';

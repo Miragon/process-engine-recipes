@@ -4,7 +4,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.OffsetDateTime
 
-enum class OrderStatus { CHECKING, CANCELED, DECLINED, AWAITING_PAYMENT, PREPARING, SHIPPED, NOT_PAID }
+enum class OrderStatus { CHECKING, CANCELED, DECLINED, AWAITING_PAYMENT, PREPARING, READY_TO_SHIP, SHIPPED, NOT_PAID }
 
 enum class PaymentStatus { PAID, REJECTED }
 
@@ -35,7 +35,6 @@ data class Order(
     val paymentReason: String?,
     val shippingDate: LocalDate?,
     val deliveryNote: String?,
-    val processInstanceKey: Long?,
     val createdAt: OffsetDateTime,
     val updatedAt: OffsetDateTime,
 )

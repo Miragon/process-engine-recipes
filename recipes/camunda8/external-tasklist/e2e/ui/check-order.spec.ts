@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { placeOrder, taskState, tasklistAs, waitForTask } from '../api/stack';
-import { openAs, taskDetail } from './desk';
+import { formFrameSized, openAs, taskDetail } from './desk';
 
 test('sales checks the order in the sandboxed form of the order application', async ({ page }) => {
   const alice = await tasklistAs('alice');
@@ -13,6 +13,7 @@ test('sales checks the order in the sandboxed form of the order application', as
   // A look at the form first, a claim from the action bar and an unclaim bring the claim card back, with the focus.
   await detail.getByRole('button', { name: 'Show form' }).click();
   await expect(detail.getByText('Read-only: claim the task to change it')).toBeVisible();
+  await formFrameSized(page);
   await detail.getByRole('button', { name: 'Claim task' }).click();
   // The unclaim's answer is held back until its task-changed event has shown the claim card: the focus moves all the same.
   const assignment = `**/api/tasks/${task.userTaskKey}/assignment`;
@@ -25,7 +26,11 @@ test('sales checks the order in the sandboxed form of the order application', as
     },
     { times: 1 },
   );
-  const unclaimed = page.waitForResponse(assignment);
+  // Not the claim's answer, which can still be on its way.
+  const unclaimed = page.waitForResponse((response) => response.url().endsWith('/assignment') && response.request().method() === 'DELETE');
+  // The claim brought the form again, editable this time, in a new frame.
+  await expect(detail.getByRole('button', { name: 'Unclaim' })).toBeVisible();
+  await formFrameSized(page);
   await detail.getByRole('button', { name: 'Unclaim' }).click();
   await expect(detail.getByRole('button', { name: 'Show form' })).toBeVisible();
   await expect(detail.locator('.claim-card')).toBeFocused();

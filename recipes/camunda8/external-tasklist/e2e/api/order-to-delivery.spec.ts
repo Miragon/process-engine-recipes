@@ -23,9 +23,8 @@ test('an order runs through both applications in one tasklist', async () => {
   expect(declinedWithoutReason.status()).toBe(422);
   expect((await declinedWithoutReason.json()).errors[0].field).toBe('comment');
 
-  expect((await complete(alice, checkOrder.userTaskKey, { approved: true })).status()).toBe(204);
-  // The completion returns after the global listener updated the projection.
-  expect((await taskState(alice, checkOrder.userTaskKey)).state).toBe('COMPLETED');
+  expect((await complete(alice, checkOrder.userTaskKey, { approved: true })).status()).toBe(202);
+  await expect.poll(async () => (await taskState(alice, checkOrder.userTaskKey)).state).toBe('COMPLETED');
 
   // Finance checks the payment in the payment application's JSON form.
   const checkPayment = await waitForTask(bob, { domain: 'payment', q: orderId, state: 'OPEN' }, (t) => t.name === 'Check payment');
@@ -41,7 +40,7 @@ test('an order runs through both applications in one tasklist', async () => {
   const wrongAmount = await complete(bob, checkPayment.userTaskKey, { paymentReceived: true, amountReceived: payment.amount + 1 });
   expect(wrongAmount.status()).toBe(422);
   expect((await wrongAmount.json()).errors[0].field).toBe('amountReceived');
-  expect((await complete(bob, checkPayment.userTaskKey, { paymentReceived: true, amountReceived: payment.amount })).status()).toBe(204);
+  expect((await complete(bob, checkPayment.userTaskKey, { paymentReceived: true, amountReceived: payment.amount })).status()).toBe(202);
 
   // The payment application reported the payment to the order application, which moves on to the delivery.
   const delivery = await waitForTask(carol, { domain: 'order', q: orderId, state: 'OPEN' }, (t) => t.name === 'Prepare delivery');
@@ -56,7 +55,7 @@ test('an order runs through both applications in one tasklist', async () => {
   expect((await carol.post(`/api/tasks/${delivery.userTaskKey}/draft`, { data: { data: { items: someReady } } })).status()).toBe(204);
   expect((await complete(carol, delivery.userTaskKey, { items: someReady, shippingDate: tomorrow })).status()).toBe(422);
   const allReady = deliveryForm.data.items.map((item) => ({ ...item, ready: true }));
-  expect((await complete(carol, delivery.userTaskKey, { items: allReady, shippingDate: tomorrow })).status()).toBe(204);
+  expect((await complete(carol, delivery.userTaskKey, { items: allReady, shippingDate: tomorrow })).status()).toBe(202);
 
   const orders = await request.newContext({ baseURL: ORDERS });
   await expect

@@ -335,8 +335,7 @@ export interface components {
             label: string;
         };
         StartResult: {
-            businessId?: string | null;
-            processInstanceKey: string;
+            businessId: string;
         };
         SubmissionBody: {
             data: {
@@ -572,7 +571,7 @@ export interface operations {
                 assignment?: "MINE" | "UNASSIGNED" | "ANY";
                 candidateGroup?: string;
                 processDefinitionId?: string;
-                processInstanceKey?: string;
+                businessId?: string;
                 priorityMin?: number;
                 dueBefore?: string;
                 q?: string;
@@ -748,8 +747,15 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
-            200: {
+            /** @description The application has stored the completion; the task closes next */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The task is completed */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

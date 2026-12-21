@@ -49,13 +49,6 @@ class PaymentRepository(private val jdbc: JdbcClient) {
             .param("callbackUrl", payment.callbackUrl)
             .query(rows).optional().getOrNull()
 
-    fun linkProcessInstance(id: String, processInstanceKey: Long) {
-        jdbc.sql("UPDATE payments SET process_instance_key = :key WHERE id = :id")
-            .param("key", processInstanceKey)
-            .param("id", id)
-            .update()
-    }
-
     /** Records the decision if the payment is still open, and tells whether it did. */
     fun decide(id: String, decision: PaymentDecision): Boolean =
         jdbc.sql(
@@ -92,7 +85,6 @@ class PaymentRepository(private val jdbc: JdbcClient) {
                 rejectionReason = rs.getString("rejection_reason"),
                 amountReceived = rs.getBigDecimal("amount_received"),
                 remindersSent = rs.getInt("reminders_sent"),
-                processInstanceKey = rs.getObject("process_instance_key") as Long?,
                 createdAt = rs.getObject("created_at", OffsetDateTime::class.java).toInstant(),
                 decidedAt = rs.getObject("decided_at", OffsetDateTime::class.java)?.toInstant(),
                 reportedAt = rs.getObject("reported_at", OffsetDateTime::class.java)?.toInstant(),

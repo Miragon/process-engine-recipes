@@ -1,6 +1,5 @@
 package io.miragon.tasklist.order.delivery
 
-import dev.bpmcrafters.processengineapi.task.UserTaskCompletionApi
 import io.miragon.tasklist.contract.CompletionOutcome
 import io.miragon.tasklist.contract.FieldError
 import io.miragon.tasklist.contract.FormKind
@@ -9,7 +8,8 @@ import io.miragon.tasklist.contract.TaskContext
 import io.miragon.tasklist.contract.TaskNotActive
 import io.miragon.tasklist.contract.ValidationFailed
 import io.miragon.tasklist.contract.provider.TaskFormHandler
-import io.miragon.tasklist.contract.provider.completeUserTask
+import io.miragon.tasklist.order.engine.EngineCommand
+import io.miragon.tasklist.order.engine.EngineOutbox
 import io.miragon.tasklist.order.orders.Order
 import io.miragon.tasklist.order.orders.OrderRepository
 import io.miragon.tasklist.order.orders.OrderStatus
@@ -34,7 +34,7 @@ data class DeliveryPreparation(
 @Component
 class PrepareDeliveryForm(
     private val orders: OrderRepository,
-    private val userTasks: UserTaskCompletionApi,
+    private val engine: EngineOutbox,
 ) : TaskFormHandler<DeliveryPreparation> {
 
     override val formRef = "prepare-delivery@1"
@@ -85,7 +85,10 @@ class PrepareDeliveryForm(
         if (errors.isNotEmpty()) throw ValidationFailed("The delivery is not ready yet.", errors)
 
         orders.recordDelivery(order.id, ready, shippingDate, note(submission))
-        return userTasks.completeUserTask(context.userTaskKey)
+        // Until the process gets there, the status keeps a late draft or a second completion away.
+        orders.updateStatus(order.id, OrderStatus.READY_TO_SHIP)
+        engine.store(EngineCommand.CompleteUserTask(order.id, context.userTaskKey))
+        return CompletionOutcome.PENDING
     }
 
     private fun preparing(context: TaskContext): Order =

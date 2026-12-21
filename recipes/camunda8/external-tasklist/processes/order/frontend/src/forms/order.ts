@@ -20,7 +20,7 @@ export interface Customer {
   address: string;
 }
 
-export type OrderStatus = 'CHECKING' | 'CANCELED' | 'DECLINED' | 'AWAITING_PAYMENT' | 'PREPARING' | 'SHIPPED' | 'NOT_PAID';
+export type OrderStatus = 'CHECKING' | 'CANCELED' | 'DECLINED' | 'AWAITING_PAYMENT' | 'PREPARING' | 'READY_TO_SHIP' | 'SHIPPED' | 'NOT_PAID';
 
 export interface OrderLine {
   name: string;

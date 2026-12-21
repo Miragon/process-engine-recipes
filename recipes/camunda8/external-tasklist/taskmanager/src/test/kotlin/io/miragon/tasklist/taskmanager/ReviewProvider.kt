@@ -8,6 +8,7 @@ import io.miragon.tasklist.contract.CompletionOutcome
 import io.miragon.tasklist.contract.FormKind
 import io.miragon.tasklist.contract.JsonFormsView
 import io.miragon.tasklist.contract.TaskContext
+import io.miragon.tasklist.contract.TaskNotActive
 import io.miragon.tasklist.contract.ValidationFailed
 import io.miragon.tasklist.contract.provider.EnableTasklistProvider
 import io.miragon.tasklist.contract.provider.TaskFormHandler
@@ -20,7 +21,10 @@ import org.springframework.context.annotation.Bean
 @EnableTasklistProvider
 class ReviewProvider {
 
-    /** Like the process applications, it completes through the Process Engine API and its C8 adapter. */
+    /**
+     * Like the process applications, it completes through the Process Engine API and its C8 adapter. It stores nothing
+     * of its own, so it needs no outbox and completes the task while the request runs.
+     */
     @Bean
     fun reviewForm(camunda: CamundaClient) = ReviewForm(C8CamundaClientUserTaskCompletionApiImpl(camunda, InMemSubscriptionRepository()))
 }
@@ -38,7 +42,8 @@ class ReviewForm(private val userTasks: UserTaskCompletionApi) : TaskFormHandler
 
     override fun complete(context: TaskContext, submission: ReviewDecision): CompletionOutcome {
         val approved = submission.approved ?: throw ValidationFailed("approved", "Decide whether the document is approved.")
-        return userTasks.completeUserTask(context.userTaskKey, mapOf("approved" to approved))
+        if (!userTasks.completeUserTask(context.userTaskKey, mapOf("approved" to approved))) throw TaskNotActive()
+        return CompletionOutcome.COMPLETED
     }
 }
 

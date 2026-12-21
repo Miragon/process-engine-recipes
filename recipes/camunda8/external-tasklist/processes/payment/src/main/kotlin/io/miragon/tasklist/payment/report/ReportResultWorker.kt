@@ -16,8 +16,7 @@ import java.time.Duration
  * complete on 2xx, an incident for a person on a refusal, a retry with exponential backoff on 5xx or no answer.
  * Both failures carry the order application's answer, so an incident shows it instead of a stack trace.
  *
- * The result comes from the process variables, not from the payment row: the completion of "Check payment" commits
- * the row only after Camunda accepted it, so this job may run before that commit is visible.
+ * The result is the stored one: a payment is decided before its process hears of it.
  */
 @Component
 class ReportResultWorker(
@@ -29,13 +28,12 @@ class ReportResultWorker(
     private val log = LoggerFactory.getLogger(javaClass)
 
     init {
-        workers.register(ServiceTasks.PAYMENT_REPORT_RESULT, setOf("paymentId", "paymentStatus", "rejectionReason"), ::report)
+        workers.register(ServiceTasks.PAYMENT_REPORT_RESULT, setOf("paymentId"), ::report)
     }
 
     private fun report(job: ServiceTask): Map<String, Any?> {
         val paymentId = job.string("paymentId")
-        val stored = checkNotNull(payments.find(paymentId)) { "There is no payment $paymentId." }
-        val payment = stored.copy(status = PaymentStatus.valueOf(job.string("paymentStatus")), rejectionReason = job.stringOrNull("rejectionReason"))
+        val payment = checkNotNull(payments.find(paymentId)) { "There is no payment $paymentId." }
         check(payment.status != PaymentStatus.OPEN) { "Payment $paymentId has no result yet." }
         when (val delivery = orderCallback.send(payment)) {
             Delivery.Accepted -> payments.markReported(payment.id)

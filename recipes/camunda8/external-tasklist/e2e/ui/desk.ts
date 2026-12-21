@@ -19,6 +19,14 @@ export function taskDetail(page: Page) {
   return page.getByRole('region', { name: 'Task', exact: true });
 }
 
+/**
+ * Waits until the HTML form of the open task has reported its height. Until then the action bar below the frame moves
+ * when the frame grows, and a click on one of its buttons can land in the frame and get lost.
+ */
+export async function formFrameSized(page: Page): Promise<void> {
+  await expect(taskDetail(page).locator('iframe')).toHaveAttribute('style', /height/);
+}
+
 export function startFormDetail(page: Page) {
   return page.getByRole('region', { name: 'Start form', exact: true });
 }

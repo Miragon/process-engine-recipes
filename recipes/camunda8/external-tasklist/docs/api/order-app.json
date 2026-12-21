@@ -101,15 +101,12 @@
               "type" : "null"
             } ]
           },
-          "processInstanceKey" : {
-            "type" : [ "string", "null" ]
-          },
           "shippingDate" : {
             "format" : "date",
             "type" : [ "string", "null" ]
           },
           "status" : {
-            "enum" : [ "CHECKING", "CANCELED", "DECLINED", "AWAITING_PAYMENT", "PREPARING", "SHIPPED", "NOT_PAID" ],
+            "enum" : [ "CHECKING", "CANCELED", "DECLINED", "AWAITING_PAYMENT", "PREPARING", "READY_TO_SHIP", "SHIPPED", "NOT_PAID" ],
             "type" : "string"
           },
           "total" : {
@@ -164,12 +161,9 @@
         "properties" : {
           "orderId" : {
             "type" : "string"
-          },
-          "processInstanceKey" : {
-            "type" : "string"
           }
         },
-        "required" : [ "orderId", "processInstanceKey" ],
+        "required" : [ "orderId" ],
         "type" : "object"
       },
       "PaymentResult" : {
@@ -191,7 +185,7 @@
       "Problem" : {
         "properties" : {
           "code" : {
-            "description" : "ORDER_NOT_FOUND, CONFLICT, VALIDATION_FAILED, PROCESS_NOT_WAITING or BAD_REQUEST",
+            "description" : "ORDER_NOT_FOUND, CONFLICT, VALIDATION_FAILED or BAD_REQUEST",
             "type" : "string"
           },
           "detail" : {
@@ -253,7 +247,7 @@
                 }
               }
             },
-            "description" : "The order is placed and its process started."
+            "description" : "The order is placed, and its process starts next."
           },
           "422" : {
             "content" : {
@@ -401,25 +395,7 @@
                 }
               }
             },
-            "description" : "The result contradicts an earlier one."
-          },
-          "503" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description" : "The order process does not wait for a result yet. Report it again after `Retry-After` seconds.",
-            "headers" : {
-              "Retry-After" : {
-                "schema" : {
-                  "type" : "integer"
-                },
-                "style" : "simple"
-              }
-            }
+            "description" : "The result contradicts an earlier one, or the order does not wait for a payment."
           }
         },
         "summary" : "Report the result of a payment",

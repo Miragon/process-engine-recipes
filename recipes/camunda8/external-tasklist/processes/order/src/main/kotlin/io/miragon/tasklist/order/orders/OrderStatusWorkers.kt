@@ -8,9 +8,8 @@ import org.springframework.stereotype.Component
 /**
  * The steps of the process that record its outcome on the order.
  *
- * Where a call of the application already stored the outcome while it completed a task or correlated a message
- * (decline, cancellation, payment result), the step stores it again. That keeps the order right even if the
- * call's transaction failed after Camunda had accepted the command.
+ * A decline, a cancellation and a rejected payment are on the order already, because the application stores them before
+ * it tells the process. Recording them again changes nothing.
  */
 @Component
 class OrderStatusWorkers(private val orders: OrderRepository, workers: ServiceTaskWorkers) {

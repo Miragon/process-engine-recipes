@@ -21,6 +21,27 @@ camunda:
     auth:
       method: none
 
+# The commands for Camunda wait in the outbox until their transaction has committed (engine/EngineOutbox.kt). A failed one
+# is repeated for about a day, so an outage of Camunda needs nobody; after that it stays FAILED for a person to look at.
+namastack:
+  outbox:
+    polling:
+      fixed:
+        interval: 200ms
+    retry:
+      max-retries: 1440
+      exponential:
+        initial-delay: 1s
+        max-delay: 1m
+      # A listener denied the completion; it would do so again.
+      exclude-exceptions: io.miragon.tasklist.contract.ValidationFailed
+    processing:
+      delete-completed-records: true
+    jdbc:
+      # Flyway owns the tables (db/migration/V2__create_outbox.sql).
+      schema-initialization:
+        enabled: false
+
 tasklist:
   provider:
     # The task manager sends this token; configure the same value there.

@@ -35,7 +35,7 @@ class ApiDocumentation {
         operation
     }
 
-    /** Camunda keys in paths and queries are strings, like everywhere else in the API: they exceed JavaScript's safe integers. */
+    /** Camunda keys in paths are strings, like everywhere else in the API: they exceed JavaScript's safe integers. */
     @Bean
     fun keysAsStrings(): OperationCustomizer = OperationCustomizer { operation, _ ->
         operation.parameters.orEmpty()

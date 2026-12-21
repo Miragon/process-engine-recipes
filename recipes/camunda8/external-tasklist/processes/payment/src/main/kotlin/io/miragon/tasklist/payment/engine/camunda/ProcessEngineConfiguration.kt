@@ -29,7 +29,6 @@ class ProcessEngineConfiguration {
     @Bean
     fun startProcessApi(camunda: CamundaClient): StartProcessApi = C8StartProcessApi(camunda)
 
-    /** Completes in the caller's thread, so a rejected completion rolls back the caller's transaction. */
     @Bean
     fun userTaskCompletionApi(camunda: CamundaClient, subscriptions: SubscriptionRepository): UserTaskCompletionApi =
         C8CamundaClientUserTaskCompletionApiImpl(camunda, subscriptions)

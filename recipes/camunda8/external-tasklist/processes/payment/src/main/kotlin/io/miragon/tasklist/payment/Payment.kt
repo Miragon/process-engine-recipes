@@ -15,7 +15,6 @@ data class Payment(
     val rejectionReason: String?,
     val amountReceived: BigDecimal?,
     val remindersSent: Int,
-    val processInstanceKey: Long?,
     val createdAt: Instant,
     val decidedAt: Instant?,
     val reportedAt: Instant?,

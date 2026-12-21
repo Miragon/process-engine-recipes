@@ -50,13 +50,13 @@ class CheckPaymentForm(
     override fun complete(context: TaskContext, submission: CheckPaymentSubmission): CompletionOutcome {
         if (context.state != TaskState.OPEN) throw TaskNotActive()
         val payment = paymentOf(context)
-        return decisions.record(context.userTaskKey, payment, decide(payment, submission))
+        decisions.record(context.userTaskKey, payment, decide(payment, submission))
+        return CompletionOutcome.PENDING
     }
 
-    /** The business ID of the task is the payment ID; the payment must also belong to the task's process instance. */
+    /** The business ID of the task is the payment ID. */
     private fun paymentOf(context: TaskContext): Payment =
         context.businessId?.let(payments::find)
-            ?.takeIf { it.processInstanceKey?.toString() == context.processInstanceKey }
             ?: throw BadTasklistRequest("The task does not belong to a payment of this application.")
 }
 

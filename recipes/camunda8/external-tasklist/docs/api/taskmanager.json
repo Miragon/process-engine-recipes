@@ -200,13 +200,10 @@
       "StartResult" : {
         "properties" : {
           "businessId" : {
-            "type" : [ "string", "null" ]
-          },
-          "processInstanceKey" : {
             "type" : "string"
           }
         },
-        "required" : [ "processInstanceKey" ],
+        "required" : [ "businessId" ],
         "type" : "object"
       },
       "SubmissionBody" : {
@@ -628,10 +625,9 @@
           }
         }, {
           "in" : "query",
-          "name" : "processInstanceKey",
+          "name" : "businessId",
           "required" : false,
           "schema" : {
-            "pattern" : "^[0-9]+$",
             "type" : "string"
           }
         }, {
@@ -928,8 +924,11 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "202" : {
+            "description" : "The application has stored the completion; the task closes next"
+          },
+          "204" : {
+            "description" : "The task is completed"
           }
         },
         "tags" : [ "task-controller" ]

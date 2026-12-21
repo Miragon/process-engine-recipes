@@ -127,9 +127,9 @@ describe('the task manager client', () => {
   });
 
   test('builds the paths of start forms and form frames', async () => {
-    const { api, request } = clientAs('alice', respond(201, { processInstanceKey: '1', businessId: 'ORD-1042' }));
+    const { api, request } = clientAs('alice', respond(201, { businessId: 'ORD-1042' }));
 
-    await expect(api.submitStartForm('order', 'new-order', { items: [] })).resolves.toEqual({ processInstanceKey: '1', businessId: 'ORD-1042' });
+    await expect(api.submitStartForm('order', 'new-order', { items: [] })).resolves.toEqual({ businessId: 'ORD-1042' });
 
     expect(request().url).toBe('/api/start-forms/order/new-order/submission');
     expect(frameUrl('order', 'check-order@1')).toBe('/api/forms/order/check-order@1/frame');

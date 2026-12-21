@@ -10,17 +10,14 @@ class PaymentRequests(
     private val payments: PaymentRepository,
     private val process: PaymentProcess,
 ) {
-    /**
-     * Stores a new payment and starts its process in one transaction. The payment is committed only
-     * if Camunda accepted the start, so a failed start leaves no payment without a process behind.
-     */
+    /** Stores a new payment together with the command that starts its process. */
     @Transactional
     fun request(request: PaymentRequest): RequestOutcome {
         payments.findByOrderId(request.orderId)?.let { return request.outcomeFor(it) }
         val payment = payments.insert(request.toNewPayment())
             // A concurrent request for the same order committed first.
             ?: return request.outcomeFor(checkNotNull(payments.findByOrderId(request.orderId)))
-        payments.linkProcessInstance(payment.id, process.start(payment))
+        process.start(payment)
         return RequestOutcome.Created(payment.id)
     }
 }

@@ -11,7 +11,7 @@ import io.miragon.tasklist.taskmanager.projection.UserTaskRow
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 
-/** An application found a task gone that the projection still shows as open. */
+/** An application reported a task as inactive that the projection still shows as open. */
 data class TaskReportedInactive(val task: UserTaskRow)
 
 /**
@@ -83,7 +83,10 @@ class TaskService(
     private fun workableBy(userTaskKey: Long, user: UserContext): UserTaskRow =
         open(userTaskKey).also { if (it.assignee != user.id) throw NotAllowed("Claim the task before you work on it.") }
 
-    /** If the application finds the task gone, the projection missed it (e.g. a modification): have it corrected. */
+    /**
+     * An application that answers `TASK_NOT_ACTIVE` is ahead of its process, or the projection missed the end of the
+     * task: have the task checked against Camunda.
+     */
     private fun <T> forward(task: UserTaskRow, call: () -> T): T =
         try {
             call()

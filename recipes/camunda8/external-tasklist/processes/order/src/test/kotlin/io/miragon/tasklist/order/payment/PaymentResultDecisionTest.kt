@@ -24,7 +24,6 @@ class PaymentResultDecisionTest {
         paymentReason = null,
         shippingDate = null,
         deliveryNote = null,
-        processInstanceKey = 2251799813685328,
         createdAt = OffsetDateTime.now(),
         updatedAt = OffsetDateTime.now(),
     )
@@ -61,7 +60,9 @@ class PaymentResultDecisionTest {
     fun `rejects a result for another payment or for an order that waits for none`() {
         assertThat(decide(awaitingPayment, paid.copy(paymentId = "PAY-2")))
             .isEqualTo(PaymentResultDecision.Contradiction("Order ORD-1001 waits for payment PAY-1, not PAY-2."))
-        assertThat(decide(awaitingPayment.copy(status = OrderStatus.DECLINED, paymentId = null), paid))
-            .isEqualTo(PaymentResultDecision.Contradiction("Order ORD-1001 does not wait for a payment, it is DECLINED."))
+        for (status in listOf(OrderStatus.CHECKING, OrderStatus.DECLINED)) {
+            assertThat(decide(awaitingPayment.copy(status = status, paymentId = null), paid))
+                .isEqualTo(PaymentResultDecision.Contradiction("Order ORD-1001 does not wait for a payment, it is $status."))
+        }
     }
 }

@@ -1,6 +1,5 @@
 package io.miragon.tasklist.order.checking
 
-import dev.bpmcrafters.processengineapi.task.UserTaskCompletionApi
 import io.miragon.tasklist.contract.CompletionOutcome
 import io.miragon.tasklist.contract.FormKind
 import io.miragon.tasklist.contract.HtmlFormView
@@ -8,7 +7,8 @@ import io.miragon.tasklist.contract.TaskContext
 import io.miragon.tasklist.contract.TaskNotActive
 import io.miragon.tasklist.contract.ValidationFailed
 import io.miragon.tasklist.contract.provider.TaskFormHandler
-import io.miragon.tasklist.contract.provider.completeUserTask
+import io.miragon.tasklist.order.engine.EngineCommand
+import io.miragon.tasklist.order.engine.EngineOutbox
 import io.miragon.tasklist.order.orders.CURRENCY
 import io.miragon.tasklist.order.orders.Customer
 import io.miragon.tasklist.order.orders.Order
@@ -56,7 +56,7 @@ data class OrderSummary(
 @Component
 class CheckOrderForm(
     private val orders: OrderRepository,
-    private val userTasks: UserTaskCompletionApi,
+    private val engine: EngineOutbox,
 ) : TaskFormHandler<CheckOrderDecision> {
 
     override val formRef = "check-order@1"
@@ -79,9 +79,10 @@ class CheckOrderForm(
         if (!approved && comment == null) throw ValidationFailed("comment", "Give a reason when you decline the order.")
 
         val order = orders.lockFor(context)
-        // A customer cancellation interrupts this task; Camunda would answer 404 for the completion anyway.
+        // The order is ahead of its process: the customer may have canceled it while the task is still open.
         if (order.status != OrderStatus.CHECKING) throw TaskNotActive("Order ${order.id} is no longer being checked.")
         orders.recordCheck(order.id, if (approved) OrderStatus.AWAITING_PAYMENT else OrderStatus.DECLINED, comment)
-        return userTasks.completeUserTask(context.userTaskKey, mapOf("approved" to approved))
+        engine.store(EngineCommand.CompleteUserTask(order.id, context.userTaskKey, mapOf("approved" to approved)))
+        return CompletionOutcome.PENDING
     }
 }

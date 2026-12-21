@@ -18,7 +18,7 @@ test('one tasklist filters the tasks of both applications', async () => {
   // An approved order leads to a task of the payment application in the same list.
   const approved = await waitForTask(alice, { q: third }, (t) => t.name === 'Check order');
   await claim(alice, approved.userTaskKey);
-  expect((await complete(alice, approved.userTaskKey, { approved: true })).status()).toBe(204);
+  expect((await complete(alice, approved.userTaskKey, { approved: true })).status()).toBe(202);
   const payment = await waitForTask(alice, { q: third, domain: 'payment', state: 'OPEN' });
   expect(payment.domainLabel).toBe('Payments');
 

@@ -1,5 +1,5 @@
-// Completions on their way while the projection may still show the task open: the request is under way, Camunda
-// took it (204) and the reload is coming, or it accepted it (202) and its listeners still run.
+// Completions on their way while the projection may still show the task open: the request is under way, the task is
+// completed (204) and the reload is coming, or the application has stored the completion (202) and passes it on.
 import { useEffect, useSyncExternalStore } from 'react';
 
 const sent = new Set<string>();
@@ -23,8 +23,8 @@ export function completionSent(userTaskKey: string) {
 }
 
 /**
- * The completion was refused, or the task has closed: the task's form follows the task again. A completion that a
- * listener of the application denies after a 202 leaves the task open, and locked until the page is loaded again.
+ * The completion was refused, or the task has closed: the task's form follows the task again. A completion that
+ * Camunda refuses after a 202 leaves the task open, and its application shows the form read-only from then on.
  */
 export function completionSettled(userTaskKey: string) {
   if (sent.delete(userTaskKey)) changed();

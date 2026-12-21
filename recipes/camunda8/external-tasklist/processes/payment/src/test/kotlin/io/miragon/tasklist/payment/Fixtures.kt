@@ -14,7 +14,6 @@ fun aPayment(status: PaymentStatus = PaymentStatus.OPEN) = Payment(
     rejectionReason = null,
     amountReceived = null,
     remindersSent = 0,
-    processInstanceKey = 2251799813685328,
     createdAt = Instant.parse("2026-11-06T09:00:00Z"),
     decidedAt = null,
     reportedAt = null,

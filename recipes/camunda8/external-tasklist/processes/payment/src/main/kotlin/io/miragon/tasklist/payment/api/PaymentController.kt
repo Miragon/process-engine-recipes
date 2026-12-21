@@ -46,9 +46,9 @@ class PaymentController(
     @PostMapping
     @Operation(
         summary = "Request the payment of an order",
-        description = "Stores the payment and starts its process. Repeating a request for the same order and amount is safe.",
+        description = "Stores the payment; its process starts next. Repeating a request for the same order and amount is safe.",
         responses = [
-            ApiResponse(responseCode = "201", description = "Payment created and its process started", useReturnTypeSchema = true),
+            ApiResponse(responseCode = "201", description = "Payment created, and its process starts next", useReturnTypeSchema = true),
             ApiResponse(responseCode = "200", description = "The order was requested with this amount before", useReturnTypeSchema = true),
             ApiResponse(
                 responseCode = "400",
@@ -58,11 +58,6 @@ class PaymentController(
             ApiResponse(
                 responseCode = "409",
                 description = "The order was requested with another amount before",
-                content = [Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = Schema(implementation = ProblemDetail::class))],
-            ),
-            ApiResponse(
-                responseCode = "503",
-                description = "Camunda did not accept the start of the process; nothing was stored, try again",
                 content = [Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = Schema(implementation = ProblemDetail::class))],
             ),
         ],
@@ -116,8 +111,6 @@ data class PaymentDetails(
     val amountReceived: BigDecimal?,
     val rejectionReason: String?,
     val remindersSent: Int,
-    @field:Schema(description = "A string, because Camunda keys exceed the integer range of JavaScript")
-    val processInstanceKey: String?,
     val createdAt: Instant,
     val decidedAt: Instant?,
     val reportedAt: Instant?,
@@ -126,7 +119,7 @@ data class PaymentDetails(
         fun of(payment: Payment) = with(payment) {
             PaymentDetails(
                 id, orderId, amount, currency, customer, callbackUrl, status, amountReceived, rejectionReason,
-                remindersSent, processInstanceKey?.toString(), createdAt, decidedAt, reportedAt,
+                remindersSent, createdAt, decidedAt, reportedAt,
             )
         }
     }
