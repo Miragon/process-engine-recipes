@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_Caller"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_Caller" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Caller">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=bikeModel" target="bikeModel" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_Caller" targetRef="CallActivity_Good" />
+
+    <!-- GOOD: all inputs mapped, only declared outputs read. -->
+    <bpmn:callActivity id="CallActivity_Good">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_ChildSigned" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:input source="=null" target="bikeModel" />
+          <zeebe:output source="=result" target="childResult" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="CallActivity_Good" targetRef="CallActivity_MissingInput" />
+
+    <!-- BAD: bikeModel is missing for an isolated call. -->
+    <bpmn:callActivity id="CallActivity_MissingInput">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_ChildSigned" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="CallActivity_MissingInput" targetRef="CallActivity_ExtraInput" />
+
+    <!-- BAD: the child does not declare unknownInput. -->
+    <bpmn:callActivity id="CallActivity_ExtraInput">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_ChildSigned" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:input source="=bikeModel" target="bikeModel" />
+          <zeebe:input source="=1" target="unknownInput" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="CallActivity_ExtraInput" targetRef="CallActivity_EmptySource" />
+
+    <!-- BAD: empty source. -->
+    <bpmn:callActivity id="CallActivity_EmptySource">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_ChildSigned" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:input source="" target="bikeModel" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="CallActivity_EmptySource" targetRef="CallActivity_UndeclaredOutput" />
+
+    <!-- BAD: errorOnlyOutput (only at the error end event) and innerOutput (sub process) are no outputs. -->
+    <bpmn:callActivity id="CallActivity_UndeclaredOutput">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_ChildSigned" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:input source="=bikeModel" target="bikeModel" />
+          <zeebe:output source="=errorOnlyOutput" target="a" />
+          <zeebe:output source="={ x: innerOutput, y: result }" target="b" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="CallActivity_UndeclaredOutput" targetRef="CallActivity_UnknownProcess" />
+
+    <!-- BAD: the process does not exist in the repository. -->
+    <bpmn:callActivity id="CallActivity_UnknownProcess">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_DoesNotExist" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="CallActivity_UnknownProcess" targetRef="CallActivity_UnsignedChild" />
+
+    <!-- GOOD (skipped): child without signature. -->
+    <bpmn:callActivity id="CallActivity_UnsignedChild">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_ChildUnsigned" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=1" target="whatever" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="CallActivity_UnsignedChild" targetRef="CallActivity_ParentPropagated" />
+
+    <!-- GOOD (for this rule): parent propagation on, the missing input arrives implicitly. -->
+    <bpmn:callActivity id="CallActivity_ParentPropagated">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_ChildSigned" propagateAllChildVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="CallActivity_ParentPropagated" targetRef="CallActivity_Dynamic" />
+
+    <!-- GOOD (skipped): dynamic processId. -->
+    <bpmn:callActivity id="CallActivity_Dynamic">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="=&#34;Process_&#34; + bikeModel" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="CallActivity_Dynamic" targetRef="EndEvent_Caller" />
+    <bpmn:endEvent id="EndEvent_Caller">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+</bpmn:definitions>

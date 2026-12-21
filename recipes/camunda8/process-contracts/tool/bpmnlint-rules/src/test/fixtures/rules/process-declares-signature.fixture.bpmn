@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_DeclaresSignature"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+
+  <!-- GOOD: inputs declared (including a variable derived from a declared input), all result end events set the
+       same output, the error end event is exempt. -->
+  <bpmn:process id="Process_Good" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Good">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=quantity" target="quantity" />
+          <zeebe:output source="=&#34;Order for bike &#34; + string(bikeId)" target="orderLabel" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Good_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_Good_1" sourceRef="StartEvent_Good" targetRef="Gateway_Good" />
+    <bpmn:exclusiveGateway id="Gateway_Good" default="Flow_Good_Ok">
+      <bpmn:incoming>Flow_Good_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_Good_Ok</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Good_Cancel</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Good_Error</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_Good_Ok" sourceRef="Gateway_Good" targetRef="EndEvent_Good_Ok" />
+    <bpmn:sequenceFlow id="Flow_Good_Cancel" sourceRef="Gateway_Good" targetRef="EndEvent_Good_Cancel">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=quantity = 0</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Good_Error" sourceRef="Gateway_Good" targetRef="EndEvent_Good_Error">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=quantity &lt; 0</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="EndEvent_Good_Ok">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=true" target="successful" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Good_Ok</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_Good_Cancel">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=false" target="successful" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Good_Cancel</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_Good_Error">
+      <bpmn:incoming>Flow_Good_Error</bpmn:incoming>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_Good" />
+    </bpmn:endEvent>
+  </bpmn:process>
+
+  <!-- BAD: start event without ioMapping; one end event does not set the output. -->
+  <bpmn:process id="Process_NoSignature" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_NoSignature">
+      <bpmn:outgoing>Flow_NoSig_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_NoSig_1" sourceRef="StartEvent_NoSignature" targetRef="Gateway_NoSig" />
+    <bpmn:exclusiveGateway id="Gateway_NoSig" default="Flow_NoSig_Ok">
+      <bpmn:incoming>Flow_NoSig_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_NoSig_Ok</bpmn:outgoing>
+      <bpmn:outgoing>Flow_NoSig_Cancel</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_NoSig_Ok" sourceRef="Gateway_NoSig" targetRef="EndEvent_SetsOutput" />
+    <bpmn:sequenceFlow id="Flow_NoSig_Cancel" sourceRef="Gateway_NoSig" targetRef="EndEvent_MissesOutput">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="EndEvent_SetsOutput">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=true" target="successful" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_NoSig_Ok</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_MissesOutput">
+      <bpmn:incoming>Flow_NoSig_Cancel</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+
+  <!-- BAD: input declared twice. -->
+  <bpmn:process id="Process_DuplicateInput" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_DuplicateInput">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=bikeId" target="bikeId" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Dup_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_Dup_1" sourceRef="StartEvent_DuplicateInput" targetRef="EndEvent_Dup" />
+    <bpmn:endEvent id="EndEvent_Dup">
+      <bpmn:incoming>Flow_Dup_1</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+
+  <!-- BAD: a derived start variable reads an undeclared input. -->
+  <bpmn:process id="Process_DerivedUndeclared" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_DerivedUndeclared">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=orderDate" target="shipDate" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Derived_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_Derived_1" sourceRef="StartEvent_DerivedUndeclared" targetRef="EndEvent_Derived" />
+    <bpmn:endEvent id="EndEvent_Derived">
+      <bpmn:incoming>Flow_Derived_1</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+
+  <!-- GOOD: explicitly no inputs (empty ioMapping), no outputs. -->
+  <bpmn:process id="Process_EmptySignature" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_EmptySignature">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Empty_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_Empty_1" sourceRef="StartEvent_EmptySignature" targetRef="EndEvent_Empty" />
+    <bpmn:endEvent id="EndEvent_Empty">
+      <bpmn:incoming>Flow_Empty_1</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+
+  <!-- Not executable: ignored. -->
+  <bpmn:process id="Process_NotExecutable" isExecutable="false">
+    <bpmn:startEvent id="StartEvent_NotExecutable" />
+  </bpmn:process>
+</bpmn:definitions>

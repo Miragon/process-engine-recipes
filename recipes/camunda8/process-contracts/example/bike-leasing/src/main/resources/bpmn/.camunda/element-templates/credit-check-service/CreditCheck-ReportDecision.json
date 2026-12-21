@@ -1,0 +1,394 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "name": "CreditCheck-ReportDecision",
+  "id": "CreditCheck-ReportDecision",
+  "version": 1,
+  "category": {
+    "id": "connectors",
+    "name": "Connectors"
+  },
+  "appliesTo": [
+    "bpmn:Task"
+  ],
+  "elementType": {
+    "value": "bpmn:ServiceTask"
+  },
+  "groups": [
+    {
+      "id": "server",
+      "label": "Server"
+    },
+    {
+      "id": "operation",
+      "label": "Operation"
+    },
+    {
+      "id": "parameters",
+      "label": "Parameters"
+    },
+    {
+      "id": "requestBody",
+      "label": "Request body"
+    },
+    {
+      "id": "url",
+      "label": "URL"
+    },
+    {
+      "id": "output",
+      "label": "Output mapping"
+    },
+    {
+      "id": "error",
+      "label": "Error handling"
+    },
+    {
+      "id": "retries",
+      "label": "Retries"
+    },
+    {
+      "id": "timeout",
+      "label": "Connection timeout"
+    }
+  ],
+  "properties": [
+    {
+      "value": "io.camunda:http-json:1",
+      "binding": {
+        "property": "type",
+        "type": "zeebe:taskDefinition"
+      },
+      "type": "Hidden"
+    },
+    {
+      "id": "authentication.type",
+      "group": "server",
+      "binding": {
+        "name": "authentication.type",
+        "type": "zeebe:input"
+      },
+      "type": "Hidden",
+      "value": "bearer"
+    },
+    {
+      "id": "authentication.token",
+      "group": "server",
+      "binding": {
+        "name": "authentication.token",
+        "type": "zeebe:input"
+      },
+      "type": "Hidden",
+      "value": "=camunda.secrets.CREDIT_CHECK_TOKEN"
+    },
+    {
+      "id": "operationId",
+      "value": "reportDecision",
+      "group": "operation",
+      "binding": {
+        "name": "operationId",
+        "type": "zeebe:input"
+      },
+      "type": "Hidden"
+    },
+    {
+      "id": "reportDecision_$path",
+      "value": "=\"/decisions\"",
+      "group": "parameters",
+      "binding": {
+        "name": "operationPath",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operationId",
+        "equals": "reportDecision",
+        "type": "simple"
+      },
+      "type": "Hidden"
+    },
+    {
+      "id": "reportDecision_$headers",
+      "value": "={}",
+      "group": "parameters",
+      "binding": {
+        "name": "headers",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operationId",
+        "equals": "reportDecision",
+        "type": "simple"
+      },
+      "type": "Hidden"
+    },
+    {
+      "id": "reportDecision_$queryParameters",
+      "value": "={}",
+      "group": "parameters",
+      "binding": {
+        "name": "queryParameters",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operationId",
+        "equals": "reportDecision",
+        "type": "simple"
+      },
+      "type": "Hidden"
+    },
+    {
+      "id": "reportDecision_$method",
+      "value": "POST",
+      "group": "parameters",
+      "binding": {
+        "name": "method",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operationId",
+        "equals": "reportDecision",
+        "type": "simple"
+      },
+      "type": "Hidden"
+    },
+    {
+      "id": "reportDecision_body_customerId",
+      "label": "Customer id",
+      "optional": false,
+      "constraints": {
+        "notEmpty": true
+      },
+      "feel": "optional",
+      "group": "requestBody",
+      "binding": {
+        "name": "customerId",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operationId",
+        "equals": "reportDecision",
+        "type": "simple"
+      },
+      "type": "String"
+    },
+    {
+      "id": "reportDecision_body_decision",
+      "label": "Decision",
+      "optional": false,
+      "constraints": {
+        "notEmpty": true
+      },
+      "group": "requestBody",
+      "binding": {
+        "name": "decision",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operationId",
+        "equals": "reportDecision",
+        "type": "simple"
+      },
+      "type": "Dropdown",
+      "choices": [
+        {
+          "name": "APPROVED",
+          "value": "APPROVED"
+        },
+        {
+          "name": "DECLINED",
+          "value": "DECLINED"
+        }
+      ]
+    },
+    {
+      "id": "reportDecision_body_monthlyRate",
+      "label": "Monthly rate",
+      "optional": false,
+      "constraints": {
+        "notEmpty": true
+      },
+      "feel": "optional",
+      "group": "requestBody",
+      "binding": {
+        "name": "monthlyRate",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operationId",
+        "equals": "reportDecision",
+        "type": "simple"
+      },
+      "type": "String"
+    },
+    {
+      "id": "reportDecision_$body",
+      "value": "={customerId:customerId,decision:decision,monthlyRate:monthlyRate}",
+      "group": "requestBody",
+      "binding": {
+        "name": "body",
+        "type": "zeebe:input"
+      },
+      "condition": {
+        "property": "operationId",
+        "equals": "reportDecision",
+        "type": "simple"
+      },
+      "type": "Hidden"
+    },
+    {
+      "id": "url",
+      "value": "= camunda.secrets.CREDIT_CHECK_BASE_URL + operationPath",
+      "group": "url",
+      "binding": {
+        "name": "url",
+        "type": "zeebe:input"
+      },
+      "type": "Hidden"
+    },
+    {
+      "id": "resultVariable",
+      "label": "Result variable",
+      "description": "Name of variable to store the response in. Details in the <a href=\"https://docs.camunda.io/docs/components/connectors/use-connectors/#result-variable\" target=\"_blank\">documentation</a>.",
+      "group": "output",
+      "binding": {
+        "key": "resultVariable",
+        "type": "zeebe:taskHeader"
+      },
+      "type": "String"
+    },
+    {
+      "id": "resultExpression",
+      "label": "Result expression",
+      "description": "Expression to map the response into process variables. Details in the <a href=\"https://docs.camunda.io/docs/components/connectors/use-connectors/#result-expression\" target=\"_blank\">documentation</a>.",
+      "feel": "required",
+      "group": "output",
+      "binding": {
+        "key": "resultExpression",
+        "type": "zeebe:taskHeader"
+      },
+      "type": "Text"
+    },
+    {
+      "id": "errorExpression",
+      "label": "Error expression",
+      "description": "Expression to handle errors. Details in the <a href=\"https://docs.camunda.io/docs/components/connectors/use-connectors/\" target=\"_blank\">documentation</a>.",
+      "feel": "required",
+      "group": "error",
+      "binding": {
+        "key": "errorExpression",
+        "type": "zeebe:taskHeader"
+      },
+      "type": "Text",
+      "value": "=if error.code = \"404\" then bpmnError(\"CUSTOMER_UNKNOWN\", error.message) else null"
+    },
+    {
+      "id": "retryCount",
+      "label": "Retries",
+      "description": "Number of retries",
+      "value": "3",
+      "feel": "optional",
+      "group": "retries",
+      "binding": {
+        "property": "retries",
+        "type": "zeebe:taskDefinition"
+      },
+      "type": "String"
+    },
+    {
+      "id": "retryBackoff",
+      "label": "Retry backoff",
+      "description": "ISO-8601 duration to wait between retries",
+      "value": "PT10S",
+      "group": "retries",
+      "binding": {
+        "key": "retryBackoff",
+        "type": "zeebe:taskHeader"
+      },
+      "type": "String"
+    },
+    {
+      "id": "jobTimeout",
+      "label": "Job timeout",
+      "description": "ISO-8601 duration after which Zeebe considers this job timed out if not yet completed. Leave empty to use the default timeout",
+      "optional": true,
+      "group": "retries",
+      "binding": {
+        "key": "jobTimeout",
+        "type": "zeebe:taskHeader"
+      },
+      "type": "String"
+    },
+    {
+      "id": "connectionTimeoutInSeconds",
+      "label": "Connection timeout in seconds",
+      "description": "Timeout in seconds to establish the connection, or 0 for an infinite timeout",
+      "optional": false,
+      "value": 20,
+      "constraints": {
+        "notEmpty": true,
+        "pattern": {
+          "value": "^\\d+$",
+          "message": "Must be a number"
+        }
+      },
+      "feel": "static",
+      "group": "timeout",
+      "binding": {
+        "name": "connectionTimeoutInSeconds",
+        "type": "zeebe:input"
+      },
+      "type": "Number"
+    },
+    {
+      "id": "readTimeoutInSeconds",
+      "label": "Read timeout in seconds",
+      "description": "Timeout in seconds to read data from an established connection, or 0 for an infinite timeout",
+      "optional": false,
+      "value": 20,
+      "constraints": {
+        "notEmpty": true,
+        "pattern": {
+          "value": "^\\d+$",
+          "message": "Must be a number"
+        }
+      },
+      "feel": "static",
+      "group": "timeout",
+      "binding": {
+        "name": "readTimeoutInSeconds",
+        "type": "zeebe:input"
+      },
+      "type": "Number"
+    }
+  ],
+  "icon": {
+    "contents": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cGF0aCBkPSJNMTcuMDMzNSA4Ljk5OTk3QzE3LjAzMzUgMTMuNDQ3NSAxMy40MjgxIDE3LjA1MjkgOC45ODA2NSAxNy4wNTI5QzQuNTMzMTYgMTcuMDUyOSAwLjkyNzc2NSAxMy40NDc1IDAuOTI3NzY1IDguOTk5OTdDMC45Mjc3NjUgNC41NTI0OCA0LjUzMzE2IDAuOTQ3MDgzIDguOTgwNjUgMC45NDcwODNDMTMuNDI4MSAwLjk0NzA4MyAxNy4wMzM1IDQuNTUyNDggMTcuMDMzNSA4Ljk5OTk3WiIgZmlsbD0iIzUwNTU2MiIvPgogIDxwYXRoIGQ9Ik00LjkzMTI2IDE0LjE1NzFMNi43ODEwNiAzLjcxNDcxSDEwLjEzNzVDMTEuMTkxNyAzLjcxNDcxIDExLjk4MjQgMy45ODMyMyAxMi41MDk1IDQuNTIwMjdDMTMuMDQ2NSA1LjA0NzM2IDEzLjMxNSA1LjczMzU4IDEzLjMxNSA2LjU3ODkyQzEzLjMxNSA3LjQ0NDE0IDEzLjA3MTQgOC4xNTUyMiAxMi41ODQxIDguNzEyMTVDMTIuMTA2NyA5LjI1OTEzIDExLjQ1NTMgOS42MzcwNSAxMC42Mjk4IDkuODQ1OUwxMi4wNjE5IDE0LjE1NzFIMTAuMzMxNUw5LjAzMzY0IDEwLjAyNDlINy4yNDM1MUw2LjUxMjU0IDE0LjE1NzFINC45MzEyNlpNNy40OTcxMSA4LjU5MjgxSDkuMjQyNDhDOS45OTgzMiA4LjU5MjgxIDEwLjU5MDEgOC40MjM3NCAxMS4wMTc3IDguMDg1NjFDMTEuNDU1MyA3LjczNzUzIDExLjY3NDEgNy4yNjUxMyAxMS42NzQxIDYuNjY4NDJDMTEuNjc0MSA2LjE5MTA2IDExLjUyNDkgNS44MTgxMSAxMS4yMjY1IDUuNTQ5NTlDMTAuOTI4MiA1LjI3MTEzIDEwLjQ1NTggNS4xMzE5IDkuODA5MzYgNS4xMzE5SDguMTA4NzRMNy40OTcxMSA4LjU5MjgxWiIgZmlsbD0id2hpdGUiLz4KPC9zdmc+Cg=="
+  },
+  "x-response-schema": {
+    "success": [
+      {
+        "type": "object",
+        "properties": {
+          "decisionId": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string"
+          }
+        }
+      }
+    ],
+    "error": [
+      {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "name": "Test message",
+  "id": "Test-Message",
+  "version": 1,
+  "appliesTo": [
+    "bpmn:IntermediateCatchEvent"
+  ],
+  "elementType": {
+    "value": "bpmn:IntermediateCatchEvent",
+    "eventDefinition": "bpmn:MessageEventDefinition"
+  },
+  "groups": [
+    {
+      "id": "correlation",
+      "label": "Correlation"
+    }
+  ],
+  "properties": [
+    {
+      "type": "Hidden",
+      "value": "test.somethingHappened",
+      "binding": {
+        "type": "bpmn:Message#property",
+        "name": "name"
+      }
+    },
+    {
+      "id": "correlationKey",
+      "label": "Correlation key (process)",
+      "type": "String",
+      "feel": "required",
+      "group": "correlation",
+      "constraints": {
+        "notEmpty": true
+      },
+      "binding": {
+        "type": "bpmn:Message#zeebe:subscription#property",
+        "name": "correlationKey"
+      }
+    }
+  ]
+}

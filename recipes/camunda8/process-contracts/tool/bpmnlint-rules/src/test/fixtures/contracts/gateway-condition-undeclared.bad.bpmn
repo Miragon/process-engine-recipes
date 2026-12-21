@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_GatewayCondition"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_GatewayCondition" isExecutable="true">
+    <bpmn:startEvent id="startEvent_orderToBePlaced">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeStatus" target="bikeStatus" />
+          <zeebe:output source="=quantity" target="quantity" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="startEvent_orderToBePlaced" targetRef="businessRuleTask_checkOrder" />
+    <bpmn:businessRuleTask id="businessRuleTask_checkOrder" name="Check order">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="Decision_CheckOrder" resultVariable="decision" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_1</bpmn:incoming>
+      <bpmn:outgoing>flow_2</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="businessRuleTask_checkOrder" targetRef="gateway_orderDecision" />
+    <bpmn:exclusiveGateway id="gateway_orderDecision" name="Order decision?" default="flow_reject">
+      <bpmn:incoming>flow_2</bpmn:incoming>
+      <bpmn:outgoing>flow_approve</bpmn:outgoing>
+      <bpmn:outgoing>flow_reject</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="flow_approve" name="approve" sourceRef="gateway_orderDecision" targetRef="endEvent_orderPlaced">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=orderDecision = "approve"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_reject" name="reject" sourceRef="gateway_orderDecision" targetRef="endEvent_orderRejected" />
+    <bpmn:endEvent id="endEvent_orderPlaced">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&#34;placed&#34;" target="orderStatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_approve</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="endEvent_orderRejected">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&#34;rejected&#34;" target="orderStatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_reject</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+</bpmn:definitions>

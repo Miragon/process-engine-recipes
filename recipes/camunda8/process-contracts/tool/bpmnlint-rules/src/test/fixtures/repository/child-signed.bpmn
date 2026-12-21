@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_ChildSigned"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <!-- Child process with signature: inputs bikeId and bikeModel, output result. -->
+  <bpmn:process id="Process_ChildSigned" name="Signed child" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Child">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=bikeModel" target="bikeModel" />
+          <zeebe:output source="=&#34;Bike &#34; + bikeModel" target="label" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Child_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_Child_1" sourceRef="StartEvent_Child" targetRef="SubProcess_Child" />
+    <!-- Start and end events inside sub processes are not part of the signature. -->
+    <bpmn:subProcess id="SubProcess_Child">
+      <bpmn:incoming>Flow_Child_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_Child_2</bpmn:outgoing>
+      <bpmn:startEvent id="StartEvent_Inner">
+        <bpmn:extensionElements>
+          <zeebe:ioMapping>
+            <zeebe:output source="=innerInput" target="innerInput" />
+          </zeebe:ioMapping>
+        </bpmn:extensionElements>
+        <bpmn:outgoing>Flow_Inner</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:sequenceFlow id="Flow_Inner" sourceRef="StartEvent_Inner" targetRef="EndEvent_Inner" />
+      <bpmn:endEvent id="EndEvent_Inner">
+        <bpmn:extensionElements>
+          <zeebe:ioMapping>
+            <zeebe:output source="=1" target="innerOutput" />
+          </zeebe:ioMapping>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_Inner</bpmn:incoming>
+      </bpmn:endEvent>
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="Flow_Child_2" sourceRef="SubProcess_Child" targetRef="Gateway_Child" />
+    <bpmn:exclusiveGateway id="Gateway_Child" default="Flow_Child_Ok">
+      <bpmn:incoming>Flow_Child_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_Child_Ok</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Child_Error</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_Child_Ok" sourceRef="Gateway_Child" targetRef="EndEvent_Child_Ok" />
+    <bpmn:sequenceFlow id="Flow_Child_Error" sourceRef="Gateway_Child" targetRef="EndEvent_Child_Error">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=bikeModel = "error"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="EndEvent_Child_Ok">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&#34;OK&#34;" target="result" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Child_Ok</bpmn:incoming>
+    </bpmn:endEvent>
+    <!-- Error end event: outputs here are not part of the signature. -->
+    <bpmn:endEvent id="EndEvent_Child_Error">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&#34;irrelevant&#34;" target="errorOnlyOutput" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Child_Error</bpmn:incoming>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_Child" />
+    </bpmn:endEvent>
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>io.miragon.miravelo</groupId>
+    <artifactId>bike-leasing</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <name>bike-leasing</name>
+    <description>MiraVelo's bike leasing application: the job workers, the models, their element templates and the
+        process tests. Camunda runs the REST tasks with its connectors.</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <camunda.version>8.10.13</camunda.version>
+        <!-- The template annotations, and the connectors image the process tests run the REST tasks in; the 8.10
+             line of camunda.version. -->
+        <camunda-connectors.version>8.10.11</camunda-connectors.version>
+        <!-- The generators of this recipe, built by the same reactor. -->
+        <process-contracts.version>1.0-SNAPSHOT</process-contracts.version>
+        <bpmn-to-code.version>7.2.1</bpmn-to-code.version>
+        <wiremock.version>3.13.2</wiremock.version>
+        <swagger-request-validator.version>2.46.1</swagger-request-validator.version>
+        <node.version>v24.19.0</node.version>
+        <frontend-maven-plugin.version>1.15.4</frontend-maven-plugin.version>
+        <exec-maven-plugin.version>3.5.1</exec-maven-plugin.version>
+
+        <recipe.dir>${project.basedir}/../..</recipe.dir>
+        <!-- The specs of the standard systems: every folder next to this module with an openapi.yaml. -->
+        <systems.dir>${project.basedir}/..</systems.dir>
+        <bpmn.dir>${project.basedir}/src/main/resources/bpmn</bpmn.dir>
+        <element-templates.dir>${bpmn.dir}/.camunda/element-templates</element-templates.dir>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.camunda</groupId>
+                <artifactId>camunda-bom</artifactId>
+                <version>${camunda.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.camunda</groupId>
+            <artifactId>camunda-spring-boot-starter</artifactId>
+        </dependency>
+        <!-- The annotations the worker templates are generated from: @ElementTemplate and @TemplateProperty of the
+             SDK, @WorkerElements of the worker template plugin. Build-time contracts, so provided. -->
+        <dependency>
+            <groupId>io.camunda.connector</groupId>
+            <artifactId>element-template-generator-annotations</artifactId>
+            <version>${camunda-connectors.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.miragon.miravelo</groupId>
+            <artifactId>worker-template-generator-maven-plugin</artifactId>
+            <version>${process-contracts.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Runtime types of the Process API that bpmn-to-code generates from the models into src/main/java. -->
+        <dependency>
+            <groupId>io.miragon</groupId>
+            <artifactId>bpmn-to-code-runtime</artifactId>
+            <version>${bpmn-to-code.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.camunda</groupId>
+            <artifactId>camunda-process-test-spring</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The credit check service in the tests: a WireMock stub, every request and response validated against the
+             spec. The connectors container reaches it on the host through Testcontainers, which Camunda Process
+             Test brings. -->
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <version>${wiremock.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.atlassian.oai</groupId>
+            <artifactId>swagger-request-validator-core</artifactId>
+            <version>${swagger-request-validator.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- REST templates: one per configured operation of every standard system next to this module. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec-maven-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>generate-rest-templates</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>io.miragon.miravelo.templates.openapi.cli.ElementTemplatesCli</mainClass>
+                            <includeProjectDependencies>false</includeProjectDependencies>
+                            <includePluginDependencies>true</includePluginDependencies>
+                            <arguments>
+                                <argument>${systems.dir}</argument>
+                                <argument>${element-templates.dir}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>io.miragon.miravelo</groupId>
+                        <artifactId>openapi-template-generator</artifactId>
+                        <version>${process-contracts.version}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+
+            <!-- Worker templates: one per class with @ElementTemplate and a @JobWorker method, found by scanning. -->
+            <plugin>
+                <groupId>io.miragon.miravelo</groupId>
+                <artifactId>worker-template-generator-maven-plugin</artifactId>
+                <version>${process-contracts.version}</version>
+                <executions>
+                    <execution>
+                        <id>generate-worker-templates</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${element-templates.dir}/workers</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Node for the lint plugin and the template sync; one install and one npm ci in the recipe root. -->
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>${frontend-maven-plugin.version}</version>
+                <configuration>
+                    <nodeVersion>${node.version}</nodeVersion>
+                    <workingDirectory>${recipe.dir}</workingDirectory>
+                    <installDirectory>${recipe.dir}</installDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>install-node-and-npm</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>npm-ci</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>ci --no-audit --no-fund</arguments>
+                        </configuration>
+                    </execution>
+                    <!-- After both generators: puts the hidden properties and versions of the templates into the
+                         models, as the modeler does when a template is applied again. -->
+                    <execution>
+                        <id>apply-element-templates</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run templates:apply</arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Before the process tests: the rule tests, the sync tests, and the lint of the models with
+                         the contract rules, at zero problems including warnings. -->
+                    <execution>
+                        <id>npm-test</id>
+                        <phase>process-test-classes</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>test</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>lint-models</id>
+                        <phase>process-test-classes</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run lint</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- The models changed in process-classes: copy them again, so the process tests deploy what the
+                 working tree holds. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-applied-models</id>
+                        <phase>process-test-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/bpmn</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${bpmn.dir}</directory>
+                                    <includes>
+                                        <include>**/*.bpmn</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- The Process API: element ids, variables, errors and job types of the models as constants, generated
+                 into src/main/java and committed. generate-sources gives the compiler the API of the models as
+                 they are; process-classes, after the sync, writes the API of the applied models, because job types
+                 and hidden inputs come from the templates. Ids, variables and errors are the same in both. -->
+            <plugin>
+                <groupId>io.miragon</groupId>
+                <artifactId>bpmn-to-code-maven</artifactId>
+                <version>${bpmn-to-code.version}</version>
+                <configuration>
+                    <baseDir>${project.basedir}</baseDir>
+                    <filePattern>src/main/resources/bpmn/**/*.bpmn</filePattern>
+                    <outputFolderPath>${project.basedir}/src/main/java</outputFolderPath>
+                    <packagePath>io.miragon.miravelo.leasing.process</packagePath>
+                    <outputLanguage>JAVA</outputLanguage>
+                    <processEngine>ZEEBE</processEngine>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>generate-process-api</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate-bpmn-api</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>generate-process-api-after-sync</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>generate-bpmn-api</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- One JVM for all tests: one Camunda and one connectors container for the whole run. -->
+                    <forkCount>1</forkCount>
+                    <reuseForks>true</reuseForks>
+                    <systemPropertyVariables>
+                        <!-- The connectors image of the same version as the template SDK, not the default of
+                             Camunda Process Test. -->
+                        <camunda.process-test.connectors-docker-image-version>${camunda-connectors.version}</camunda.process-test.connectors-docker-image-version>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

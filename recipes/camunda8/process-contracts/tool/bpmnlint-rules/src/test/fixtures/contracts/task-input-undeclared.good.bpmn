@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_TaskInput"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_TaskInput" isExecutable="true">
+    <bpmn:startEvent id="startEvent_orderToBePlaced">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="startEvent_orderToBePlaced" targetRef="serviceTask_getBike" />
+    <bpmn:serviceTask id="serviceTask_getBike" name="Get bike">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="get-bike" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:output source="=bikeModel" target="bikeModel" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_1</bpmn:incoming>
+      <bpmn:outgoing>flow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="serviceTask_getBike" targetRef="endEvent_orderPlaced" />
+    <bpmn:endEvent id="endEvent_orderPlaced">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeModel" target="bikeModel" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_2</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+</bpmn:definitions>

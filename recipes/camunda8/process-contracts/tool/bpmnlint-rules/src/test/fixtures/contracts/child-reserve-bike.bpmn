@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_ReserveBikeFixture"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <!-- Signed child process: inputs bikeId and bikeModel, output reservationStatus. -->
+  <bpmn:process id="Process_ReserveBike" name="Reserve bike" isExecutable="true">
+    <bpmn:startEvent id="startEvent_bikeToBeReserved">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=bikeModel" target="bikeModel" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="startEvent_bikeToBeReserved" targetRef="endEvent_bikeReserved" />
+    <bpmn:endEvent id="endEvent_bikeReserved">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&#34;pending&#34;" target="reservationStatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_1</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,16 @@
+# The operations of the credit check service the processes call, and how every call authenticates.
+# The build generates one element template per operation into
+# bike-leasing/src/main/resources/bpmn/.camunda/element-templates/credit-check-service/.
+# Keys: see the generator, tool/openapi-template-generator (GeneratorConfig). A value starting with = is FEEL.
+
+idPrefix: "CreditCheck-"
+baseUrl: "=camunda.secrets.CREDIT_CHECK_BASE_URL"
+authentication: { type: bearer, token: "=camunda.secrets.CREDIT_CHECK_TOKEN" }
+connectionTimeoutInSeconds: 20
+readTimeoutInSeconds: 20
+retryBackoff: "PT10S"
+defaultErrorExpression: |-
+  =if error.code = "404" then bpmnError("CUSTOMER_UNKNOWN", error.message) else null
+operations:
+  - getScore
+  - reportDecision
