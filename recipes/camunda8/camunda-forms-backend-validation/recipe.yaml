@@ -1,0 +1,6 @@
+name: camunda8-camunda-forms-backend-validation
+problem: Render Camunda 8 user tasks with their Camunda Forms in your own application and validate every submission in the backend exactly like form-js in the browser, with a validation layer and typed classes generated from the .form files that also break the build when a form change would break the process.
+engine: Camunda 8.10
+language: Java
+java: "21"
+build: ./mvnw -B verify

@@ -1,0 +1,20 @@
+package com.example.usage;
+
+import com.example.forms.CheckCreditRatingForm;
+import com.example.forms.CheckCreditRatingForm.CreditDecision;
+import com.example.forms.CheckCreditRatingSubmission;
+import io.miragon.miravelo.formsbackendvalidation.runtime.contract.FieldKey;
+
+/** A caller of the contract, like a process test or a form handler. */
+public final class CreditDecisionUsage {
+
+    private CreditDecisionUsage() {}
+
+    public static CheckCreditRatingSubmission approve() {
+        return new CheckCreditRatingSubmission(CreditDecision.APPROVE, null);
+    }
+
+    public static FieldKey decisionKey() {
+        return CheckCreditRatingForm.CREDIT_DECISION;
+    }
+}

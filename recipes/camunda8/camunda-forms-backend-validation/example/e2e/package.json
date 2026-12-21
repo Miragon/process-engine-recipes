@@ -1,0 +1,12 @@
+{
+  "name": "leasing-e2e",
+  "private": true,
+  "description": "The back office in Chromium against the running stack: sales starts, the credit officer decides, roles hide tasks.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

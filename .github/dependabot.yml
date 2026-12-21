@@ -509,3 +509,99 @@ updates:
       cibseven-agentic-orchestration-maven-security:
         applies-to: security-updates
         patterns: ['*']
+
+  - package-ecosystem: 'maven'
+    directory: '/recipes/camunda8/camunda-forms-backend-validation'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    ignore:
+      # A Camunda minor or major upgrade is a migration of the recipe, not a dependency bump.
+      - dependency-name: 'io.camunda:*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'org.camunda.feel:feel-engine'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+    groups:
+      camunda-forms-backend-validation-maven:
+        applies-to: version-updates
+        patterns: ['*']
+      camunda-forms-backend-validation-maven-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  - package-ecosystem: 'npm'
+    directory: '/recipes/camunda8/camunda-forms-backend-validation/example/frontend'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    ignore:
+      # openapi-typescript needs the compiler API of TypeScript 5.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+    groups:
+      camunda-forms-backend-validation-frontend-npm:
+        applies-to: version-updates
+        patterns: ['*']
+      camunda-forms-backend-validation-frontend-npm-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  - package-ecosystem: 'npm'
+    directory: '/recipes/camunda8/camunda-forms-backend-validation/example/e2e'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    groups:
+      camunda-forms-backend-validation-e2e-npm:
+        applies-to: version-updates
+        patterns: ['*']
+      camunda-forms-backend-validation-e2e-npm-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  - package-ecosystem: 'docker-compose'
+    directory: '/recipes/camunda8/camunda-forms-backend-validation/stack'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    ignore:
+      # A Camunda minor or major upgrade is a migration of the recipe, not a dependency bump.
+      - dependency-name: 'camunda/camunda'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'eclipse-temurin'
+        update-types: ['version-update:semver-major']
+    groups:
+      camunda-forms-backend-validation-stack-docker-compose:
+        applies-to: version-updates
+        patterns: ['*']
+      camunda-forms-backend-validation-stack-docker-compose-security:
+        applies-to: security-updates
+        patterns: ['*']

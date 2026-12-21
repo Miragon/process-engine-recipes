@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.miragon.miravelo</groupId>
+        <artifactId>camunda-forms-backend-validation</artifactId>
+        <version>1.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>leasing-backend</artifactId>
+    <name>leasing-backend</name>
+    <description>MiraVelo's leasing back office: the process and its forms, the generated form contracts, the API that
+        lists, shows and completes user tasks by role, and the build of the frontend</description>
+
+    <properties>
+        <exec-maven-plugin.version>3.7.0</exec-maven-plugin.version>
+        <bpmn.dir>${project.basedir}/src/main/resources/bpmn</bpmn.dir>
+        <camunda-forms-backend-validation.output>${project.build.directory}/generated-sources/camunda-forms-backend-validation</camunda-forms-backend-validation.output>
+        <camunda-forms-backend-validation.package>io.miragon.miravelo.leasing.forms</camunda-forms-backend-validation.package>
+        <camunda-forms-backend-validation.lock>${project.basedir}/contracts.lock.json</camunda-forms-backend-validation.lock>
+        <!-- verify-lock fails on every changed form; -Dcamunda-forms-backend-validation.update-lock switches it to update-lock. -->
+        <camunda-forms-backend-validation.lock-command>verify-lock</camunda-forms-backend-validation.lock-command>
+        <frontend.dir>${project.basedir}/../frontend</frontend.dir>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.miragon.miravelo</groupId>
+            <artifactId>camunda-forms-backend-validation-runtime</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.miragon</groupId>
+            <artifactId>bpmn-to-code-runtime</artifactId>
+        </dependency>
+        <!-- The generated option enums bind their option value with @JsonValue and @JsonCreator. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.camunda</groupId>
+            <artifactId>camunda-spring-boot-starter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.camunda</groupId>
+            <artifactId>camunda-process-test-spring</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- target/leasing-backend.jar, which stack/docker-compose.yml runs. -->
+        <finalName>leasing-backend</finalName>
+        <plugins>
+            <!-- The Process API: element ids, the process id and the job types of the BPMN model, generated into
+                 src/main/java on every build and committed. The form contracts below cover the forms. -->
+            <plugin>
+                <groupId>io.miragon</groupId>
+                <artifactId>bpmn-to-code-maven</artifactId>
+                <executions>
+                    <execution>
+                        <id>generate-process-api</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>generate-bpmn-api</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <baseDir>${project.basedir}</baseDir>
+                    <filePattern>src/main/resources/bpmn/*.bpmn</filePattern>
+                    <outputFolderPath>${project.basedir}/src/main/java</outputFolderPath>
+                    <packagePath>io.miragon.miravelo.leasing.adapter.process</packagePath>
+                    <outputLanguage>JAVA</outputLanguage>
+                    <processEngine>ZEEBE</processEngine>
+                </configuration>
+            </plugin>
+            <!-- The form contracts: generated from the forms (after the gateway conditions are checked against them) into
+                 target/generated-sources, and the lock checked at verify. The generator comes from this reactor. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec-maven-plugin.version}</version>
+                <configuration>
+                    <mainClass>io.miragon.miravelo.formsbackendvalidation.generator.cli.FormsBackendValidationCli</mainClass>
+                    <includeProjectDependencies>false</includeProjectDependencies>
+                    <includePluginDependencies>true</includePluginDependencies>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>generate-camunda-forms-backend-validation</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>
+                                <argument>generate</argument>
+                                <argument>${bpmn.dir}</argument>
+                                <argument>${camunda-forms-backend-validation.output}</argument>
+                                <argument>${camunda-forms-backend-validation.package}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>verify-camunda-forms-backend-validation</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>
+                                <argument>${camunda-forms-backend-validation.lock-command}</argument>
+                                <argument>${bpmn.dir}</argument>
+                                <argument>${camunda-forms-backend-validation.lock}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>io.miragon.miravelo</groupId>
+                        <artifactId>camunda-forms-backend-validation-generator</artifactId>
+                        <version>${project.version}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>add-camunda-forms-backend-validation</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${camunda-forms-backend-validation.output}</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- Mockito as a Java agent, as Mockito recommends since JDK 21, instead of attaching itself at runtime. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+                </configuration>
+            </plugin>
+
+            <!-- The frontend against this backend: OpenApiSpecTest writes target/openapi.json in the test phase, then the
+                 client is generated from it and the frontend type checked, tested and built (prepare-package). -->
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <configuration>
+                    <workingDirectory>${frontend.dir}</workingDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>install-node-and-npm</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>npm-ci</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>ci --no-audit --no-fund</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-generate-api</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run generate:api</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-check</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run check</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-build</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- ./mvnw -B verify -Dcamunda-forms-backend-validation.update-lock: writes the current contract hashes into contracts.lock.json
+             instead of failing on a change. Only after checking what the change breaks. -->
+        <profile>
+            <id>update-camunda-forms-backend-validation-lock</id>
+            <activation>
+                <property>
+                    <name>camunda-forms-backend-validation.update-lock</name>
+                </property>
+            </activation>
+            <properties>
+                <camunda-forms-backend-validation.lock-command>update-lock</camunda-forms-backend-validation.lock-command>
+            </properties>
+        </profile>
+    </profiles>
+</project>

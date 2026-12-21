@@ -1,0 +1,49 @@
+{
+  "id": "Form_LeasingApplication",
+  "type": "default",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "schemaVersion": 18,
+  "components": [
+    {
+      "id": "Field_BikeModel",
+      "key": "bikeModel",
+      "label": "Bike model",
+      "type": "textfield",
+      "validate": { "required": true, "maxLength": 60 }
+    },
+    {
+      "id": "Field_EmployeeId",
+      "key": "employeeId",
+      "label": "Employee ID",
+      "description": "E followed by five digits, e.g. E12345",
+      "type": "textfield",
+      "validate": { "required": true, "pattern": "^E\\d{5}$" }
+    },
+    {
+      "id": "Field_LeaseTerm",
+      "key": "leaseTerm",
+      "label": "Lease term",
+      "type": "select",
+      "values": [
+        { "label": "24 months", "value": "24" },
+        { "label": "36 months", "value": "36" },
+        { "label": "48 months", "value": "48" }
+      ],
+      "validate": { "required": true }
+    },
+    {
+      "id": "Field_MonthlyRate",
+      "key": "monthlyRate",
+      "label": "Monthly rate (EUR)",
+      "type": "number",
+      "validate": { "required": true, "min": 10, "max": 500 }
+    },
+    {
+      "id": "Button_Submit",
+      "label": "Submit application",
+      "type": "button",
+      "action": "submit"
+    }
+  ]
+}
