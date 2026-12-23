@@ -1,0 +1,48 @@
+{
+  "id": "Form_CheckCreditRating",
+  "type": "default",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "schemaVersion": 18,
+  "components": [
+    {
+      "id": "Field_BikeModel",
+      "key": "bikeModel",
+      "label": "Bike model",
+      "type": "textfield",
+      "readonly": true
+    },
+    {
+      "id": "Field_MonthlyRate",
+      "key": "monthlyRate",
+      "label": "Monthly rate (EUR)",
+      "type": "number",
+      "readonly": true
+    },
+    {
+      "id": "Field_CreditDecision",
+      "key": "creditDecision",
+      "label": "Credit decision",
+      "type": "radio",
+      "values": [
+        { "label": "Approve the application", "value": "approve" },
+        { "label": "Reject the application", "value": "reject" }
+      ],
+      "validate": { "required": true }
+    },
+    {
+      "id": "Field_RejectionReason",
+      "key": "rejectionReason",
+      "label": "Reason for the rejection",
+      "type": "textarea",
+      "validate": { "required": true },
+      "conditional": { "hide": "=creditDecision != \"reject\"" }
+    },
+    {
+      "id": "Button_Submit",
+      "label": "Submit decision",
+      "type": "button",
+      "action": "submit"
+    }
+  ]
+}

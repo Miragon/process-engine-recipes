@@ -1,0 +1,16 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+camunda:
+  client:
+    mode: self-managed
+    rest-address: ${CAMUNDA_REST_ADDRESS:http://localhost:8080}
+    grpc-address: ${CAMUNDA_GRPC_ADDRESS:http://localhost:26500}
+
+# The OpenAPI spec is the source of the frontend client. OpenApiSpecTest writes it to target/openapi.json; a running
+# backend serves it only with OPENAPI_DOCS_ENABLED=true, to signed-in users.
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_DOCS_ENABLED:false}
+  paths-to-match: /api/**
+  default-produces-media-type: application/json
