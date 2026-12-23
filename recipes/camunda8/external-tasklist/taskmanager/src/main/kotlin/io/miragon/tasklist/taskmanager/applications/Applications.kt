@@ -69,7 +69,7 @@ class ProviderClient(
         rest.post().uri(TasklistApi.TASK_DRAFT, submission.context.userTaskKey).body(submission).retrieve().toBodilessEntity()
     }
 
-    /** Returns 204 when the task is completed, 202 when Camunda has not confirmed it yet. */
+    /** Returns 204 when the task is completed, 202 when the application has stored the completion and passes it on next. */
     fun complete(submission: TaskSubmission): Int = call {
         rest.post().uri(TasklistApi.TASK_COMPLETION, submission.context.userTaskKey).body(submission)
             .retrieve().toBodilessEntity().statusCode.value()

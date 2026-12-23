@@ -34,7 +34,7 @@ test('fields the form may not change are ignored', async () => {
   const orderId = await placeOrder(alice, 'Emil Roth');
   const checkOrder = await waitForTask(alice, { domain: 'order', q: orderId }, (t) => t.name === 'Check order');
   await claim(alice, checkOrder.userTaskKey);
-  expect((await complete(alice, checkOrder.userTaskKey, { approved: true })).status()).toBe(204);
+  expect((await complete(alice, checkOrder.userTaskKey, { approved: true })).status()).toBe(202);
 
   const checkPayment = await waitForTask(bob, { domain: 'payment', q: orderId, state: 'OPEN' });
   await claim(bob, checkPayment.userTaskKey);
@@ -49,7 +49,7 @@ test('fields the form may not change are ignored', async () => {
     orderId: 'ORD-0000',
     paymentId: 'PAY-0000',
   });
-  expect(forged.status()).toBe(204);
+  expect(forged.status()).toBe(202);
   const after = await json<{ amount: number; orderId: string; status: string }>(await payments.get(`/api/v1/payments/${form.data.paymentId}`));
   expect(after).toMatchObject({ amount: before.amount, orderId: before.orderId, status: 'PAID' });
 });

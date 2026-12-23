@@ -34,7 +34,7 @@ class TestProviderApplication {
         override val kind = FormKind.JSON_FORMS
         override val submissionType = Review::class.java
         override fun view(user: UserContext) = JsonFormsView("apply@1", schema = mapOf("type" to "object"))
-        override fun submit(user: UserContext, submission: Review) = StartResult("42", "APP-${user.id}")
+        override fun submit(user: UserContext, submission: Review) = StartResult("APP-${user.id}")
     }
 }
 

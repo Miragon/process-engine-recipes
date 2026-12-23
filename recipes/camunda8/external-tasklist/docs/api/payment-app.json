@@ -44,10 +44,6 @@
           "paymentId" : {
             "type" : "string"
           },
-          "processInstanceKey" : {
-            "description" : "A string, because Camunda keys exceed the integer range of JavaScript",
-            "type" : [ "string", "null" ]
-          },
           "rejectionReason" : {
             "type" : [ "string", "null" ]
           },
@@ -143,7 +139,7 @@
   "paths" : {
     "/api/v1/payments" : {
       "post" : {
-        "description" : "Stores the payment and starts its process. Repeating a request for the same order and amount is safe.",
+        "description" : "Stores the payment; its process starts next. Repeating a request for the same order and amount is safe.",
         "operationId" : "request",
         "requestBody" : {
           "content" : {
@@ -174,7 +170,7 @@
                 }
               }
             },
-            "description" : "Payment created and its process started"
+            "description" : "Payment created, and its process starts next"
           },
           "400" : {
             "content" : {
@@ -195,16 +191,6 @@
               }
             },
             "description" : "The order was requested with another amount before"
-          },
-          "503" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            },
-            "description" : "Camunda did not accept the start of the process; nothing was stored, try again"
           }
         },
         "summary" : "Request the payment of an order",

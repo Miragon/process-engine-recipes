@@ -32,7 +32,8 @@ taskmanager:
     # A listener job that fails waits 2 s, 4 s, ... up to 1 min before the next attempt.
     retries: 10
     priority: 0
-  # Calls to the applications wait for Camunda (15 s) plus the listener chain.
+  # An application answers once its own transaction has committed. One that completes the task within the request also
+  # waits for Camunda (15 s) and the listener chain.
   provider-timeout: 25s
   reconciler:
     interval: 30s

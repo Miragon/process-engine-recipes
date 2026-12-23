@@ -33,7 +33,6 @@ class ProcessEngineConfiguration {
     @Bean
     fun correlationApi(camunda: CamundaClient): CorrelationApi = C8CorrelationApi(camunda)
 
-    /** Completes in the caller's thread, so a rejected completion rolls back the caller's transaction. */
     @Bean
     fun userTaskCompletionApi(camunda: CamundaClient, subscriptions: SubscriptionRepository): UserTaskCompletionApi =
         C8CamundaClientUserTaskCompletionApiImpl(camunda, subscriptions)

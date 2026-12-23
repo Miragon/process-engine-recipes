@@ -80,7 +80,7 @@ class TasklistProviderControllerTest(
     }
 
     @Test
-    fun `answers 202 when Camunda has not confirmed the completion yet`() {
+    fun `answers 202 when the application has only stored the completion`() {
         val submission = TaskSubmission(context.copy(formRef = "sign@1"), emptyMap())
 
         assertThat(mvc.post().uri(TasklistApi.TASK_COMPLETION, context.userTaskKey).authorized().json(submission))

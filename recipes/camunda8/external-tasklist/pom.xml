@@ -32,6 +32,7 @@
         <process-engine-api.version>1.8</process-engine-api.version>
         <process-engine-adapter-c8.version>2026.11.1</process-engine-adapter-c8.version>
         <bpmn-to-code.version>7.2.1</bpmn-to-code.version>
+        <namastack-outbox.version>2.0.0</namastack-outbox.version>
         <!-- Aligned with the versions the Camunda 8.10 client is built against -->
         <jackson-bom.version>3.2.4</jackson-bom.version>
         <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
@@ -68,6 +69,12 @@
                 <groupId>dev.bpm-crafters.process-engine-adapters</groupId>
                 <artifactId>process-engine-adapter-camunda-platform-c8-core</artifactId>
                 <version>${process-engine-adapter-c8.version}</version>
+            </dependency>
+            <!-- The transactional outbox for the commands to the engine, on the database of each application -->
+            <dependency>
+                <groupId>io.namastack</groupId>
+                <artifactId>namastack-outbox-starter-jdbc</artifactId>
+                <version>${namastack-outbox.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.miragon.recipes</groupId>

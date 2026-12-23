@@ -29,8 +29,5 @@ class NewOrderStartForm(
     override fun view(user: UserContext) =
         HtmlFormView(descriptor.formRef, data = mapOf("items" to catalog.items(), "currency" to CURRENCY))
 
-    override fun submit(user: UserContext, submission: NewOrder): StartResult {
-        val placed = placement.place(submission)
-        return StartResult(placed.processInstanceKey.toString(), placed.orderId)
-    }
+    override fun submit(user: UserContext, submission: NewOrder) = StartResult(businessId = placement.place(submission))
 }

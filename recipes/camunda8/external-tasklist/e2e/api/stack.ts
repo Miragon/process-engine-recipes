@@ -77,6 +77,7 @@ export async function claim(tasklist: APIRequestContext, key: string): Promise<T
   return json<Task>(await tasklist.post(`/api/tasks/${key}/assignment`, { data: {} }));
 }
 
+/** 202: the application has stored the submission, and its outbox completes the task in Camunda right after. */
 export function complete(tasklist: APIRequestContext, key: string, data: Record<string, unknown>): Promise<APIResponse> {
   return tasklist.post(`/api/tasks/${key}/completion`, { data: { data } });
 }

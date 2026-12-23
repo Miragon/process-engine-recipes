@@ -15,7 +15,6 @@ import io.miragon.tasklist.order.placing.NewOrder
 import io.miragon.tasklist.order.placing.OrderPlacement
 import io.swagger.v3.oas.annotations.OpenAPIDefinition
 import io.swagger.v3.oas.annotations.Operation
-import io.swagger.v3.oas.annotations.headers.Header
 import io.swagger.v3.oas.annotations.info.Info
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
@@ -53,7 +52,7 @@ class OrdersController(
 ) {
 
     @Operation(summary = "Place an order", description = "Does the same as the tasklist's start form \"New order\".")
-    @ApiResponse(responseCode = "201", description = "The order is placed and its process started.")
+    @ApiResponse(responseCode = "201", description = "The order is placed, and its process starts next.")
     @ApiResponse(
         responseCode = "422",
         description = "The order breaks a rule; `errors` names the fields.",
@@ -61,8 +60,7 @@ class OrdersController(
     )
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    fun place(@RequestBody order: NewOrder): OrderPlaced =
-        placement.place(order).let { OrderPlaced(it.orderId, it.processInstanceKey.toString()) }
+    fun place(@RequestBody order: NewOrder): OrderPlaced = OrderPlaced(placement.place(order))
 
     @Operation(summary = "Read an order")
     @ApiResponse(responseCode = "200", description = "The order.")
@@ -87,13 +85,7 @@ class OrdersController(
     )
     @ApiResponse(
         responseCode = "409",
-        description = "The result contradicts an earlier one.",
-        content = [Content(mediaType = PROBLEM, schema = Schema(implementation = Problem::class))],
-    )
-    @ApiResponse(
-        responseCode = "503",
-        description = "The order process does not wait for a result yet. Report it again after `Retry-After` seconds.",
-        headers = [Header(name = "Retry-After", schema = Schema(type = "integer"))],
+        description = "The result contradicts an earlier one, or the order does not wait for a payment.",
         content = [Content(mediaType = PROBLEM, schema = Schema(implementation = Problem::class))],
     )
     @PostMapping("/{orderId}/payment-result")
@@ -122,7 +114,7 @@ class OrdersController(
         cancellation.cancel(orderId, request?.reason)
 }
 
-data class OrderPlaced(val orderId: String, val processInstanceKey: String)
+data class OrderPlaced(val orderId: String)
 
 /** How the API reports an error, as `application/problem+json`. Only describes the answer in the API document. */
 data class Problem(
@@ -131,7 +123,7 @@ data class Problem(
     val status: Int,
     val detail: String?,
     val instance: String?,
-    @field:Schema(description = "ORDER_NOT_FOUND, CONFLICT, VALIDATION_FAILED, PROCESS_NOT_WAITING or BAD_REQUEST")
+    @field:Schema(description = "ORDER_NOT_FOUND, CONFLICT, VALIDATION_FAILED or BAD_REQUEST")
     val code: String,
     @field:Schema(description = "The fields that break a rule, only for VALIDATION_FAILED")
     val errors: List<FieldError>?,
@@ -151,7 +143,6 @@ data class OrderDetails(
     val payment: OrderPayment?,
     val shippingDate: LocalDate?,
     val deliveryNote: String?,
-    val processInstanceKey: String?,
     val createdAt: OffsetDateTime,
     val updatedAt: OffsetDateTime,
 ) {
@@ -172,7 +163,6 @@ data class OrderDetails(
             payment = order.paymentId?.let { OrderPayment(it, order.paymentStatus, order.paymentReason) },
             shippingDate = order.shippingDate,
             deliveryNote = order.deliveryNote,
-            processInstanceKey = order.processInstanceKey?.toString(),
             createdAt = order.createdAt,
             updatedAt = order.updatedAt,
         )

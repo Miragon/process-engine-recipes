@@ -22,10 +22,17 @@ data class StartSubmission(
     val data: Map<String, Any?>,
 )
 
+/** The business ID of the process instance the form starts. The tasklist finds the first task of the process by it. */
 data class StartResult(
-    val processInstanceKey: String,
-    val businessId: String?,
+    val businessId: String,
 )
 
-/** How a completion ended. [PENDING] means Camunda accepted it but did not confirm in time. */
+/**
+ * How a completion ended.
+ *
+ * [COMPLETED]: the task is completed. That takes an application that stores nothing of its own with the completion, or
+ * an engine that shares its transaction.
+ *
+ * [PENDING]: the application has stored the completion, and the engine completes the task next.
+ */
 enum class CompletionOutcome { COMPLETED, PENDING }

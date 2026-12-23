@@ -7,6 +7,7 @@ import io.miragon.tasklist.taskmanager.applications.Applications
 import io.miragon.tasklist.taskmanager.projection.TaskQuery
 import io.miragon.tasklist.taskmanager.projection.TaskRepository
 import io.miragon.tasklist.taskmanager.projection.UserTaskRow
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -44,7 +45,7 @@ class TaskController(
         @RequestParam(defaultValue = "ANY") assignment: TaskQuery.Assignment,
         @RequestParam(required = false) candidateGroup: String?,
         @RequestParam(required = false) processDefinitionId: String?,
-        @RequestParam(required = false) processInstanceKey: Long?,
+        @RequestParam(required = false) businessId: String?,
         @RequestParam(required = false) priorityMin: Int?,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) dueBefore: OffsetDateTime?,
         @RequestParam(required = false) q: String?,
@@ -63,7 +64,7 @@ class TaskController(
             userId = user?.id,
             candidateGroup = candidateGroup,
             processDefinitionId = processDefinitionId,
-            processInstanceKey = processInstanceKey,
+            businessId = businessId,
             priorityMin = priorityMin,
             dueBefore = dueBefore,
             q = q,
@@ -122,6 +123,8 @@ class TaskController(
         return ResponseEntity.noContent().build()
     }
 
+    @ApiResponse(responseCode = "202", description = "The application has stored the completion; the task closes next")
+    @ApiResponse(responseCode = "204", description = "The task is completed")
     @PostMapping("/{userTaskKey}/completion")
     fun complete(@PathVariable userTaskKey: Long, user: UserContext, @RequestBody body: SubmissionBody): ResponseEntity<Void> =
         ResponseEntity.status(service.complete(userTaskKey, user, body.data)).build()

@@ -18,6 +18,9 @@ camunda:
         admin:
           users:
             - demo
+  # Refuses a second start with the business ID of an active instance, so an application may send a start again.
+  process-instance-creation:
+    business-id-uniqueness-enabled: true
   data:
     secondary-storage:
       type: elasticsearch

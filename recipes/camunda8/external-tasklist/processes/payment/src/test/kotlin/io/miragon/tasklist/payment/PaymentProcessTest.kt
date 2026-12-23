@@ -1,6 +1,13 @@
 package io.miragon.tasklist.payment
 
+import dev.bpmcrafters.processengineapi.process.StartProcessApi
+import dev.bpmcrafters.processengineapi.process.StartProcessByDefinitionCmd
+import dev.bpmcrafters.processengineapi.process.StartProcessCommand
+import dev.bpmcrafters.processengineapi.task.CompleteTaskCmd
+import dev.bpmcrafters.processengineapi.task.UserTaskCompletionApi
 import io.camunda.client.CamundaClient
+import io.camunda.client.api.ProblemDetail
+import io.camunda.client.api.command.ProblemException
 import io.camunda.client.api.search.response.UserTask
 import io.camunda.process.test.api.CamundaAssert.assertThatProcessInstance
 import io.camunda.process.test.api.CamundaAssert.assertThatUserTask
@@ -12,13 +19,18 @@ import io.miragon.tasklist.contract.TaskContext
 import io.miragon.tasklist.contract.TaskState
 import io.miragon.tasklist.contract.TaskSubmission
 import io.miragon.tasklist.contract.UserContext
-import io.miragon.tasklist.payment.engine.ProcessEngineRefused
+import io.miragon.tasklist.payment.check.PaymentDecisions
 import io.miragon.tasklist.payment.process.PaymentProcessProcessApi.FlowNodes
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.after
 import org.mockito.Mockito.doThrow
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
+import org.mockito.stubbing.Stubber
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
@@ -26,10 +38,11 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
-import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.web.servlet.client.RestTestClient
+import org.springframework.transaction.support.TransactionTemplate
+import java.math.BigDecimal
 import java.time.Duration
 
 /**
@@ -39,7 +52,11 @@ import java.time.Duration
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = ["payment.callback.allowed-hosts=localhost", "payment.callback.retry-backoff=1s"],
+    properties = [
+        "payment.callback.allowed-hosts=localhost",
+        "payment.callback.retry-backoff=1s",
+        "camunda.process-test.camunda-env-vars[CAMUNDA_PROCESSINSTANCECREATION_BUSINESSIDUNIQUENESSENABLED]=true",
+    ],
 )
 @CamundaSpringProcessTest
 @Import(PostgresContainer::class, FakeOrderApplication::class)
@@ -60,21 +77,29 @@ class PaymentProcessTest {
     @Autowired
     private lateinit var jdbc: JdbcClient
 
+    @Autowired
+    private lateinit var decisions: PaymentDecisions
+
+    @Autowired
+    private lateinit var transactions: TransactionTemplate
+
     @MockitoSpyBean
-    private lateinit var process: PaymentProcess
+    private lateinit var processes: StartProcessApi
+
+    @MockitoSpyBean
+    private lateinit var userTasks: UserTaskCompletionApi
 
     @LocalServerPort
     private var port = 0
 
-    /** The JDK client: the Apache client on the classpath would repeat a request that got 503 on its own. */
-    private val http by lazy {
-        RestTestClient.bindToServer(JdkClientHttpRequestFactory()).baseUrl("http://localhost:$port").build()
-    }
+    private val http by lazy { RestTestClient.bindToServer().baseUrl("http://localhost:$port").build() }
 
     private val received = mapOf("paymentReceived" to true, "amountReceived" to 129.90)
 
+    /** Every test starts with an empty Camunda, so a command left over from the last one would have no process. */
     @BeforeEach
     fun forgetEarlierPayments() {
+        jdbc.sql("DELETE FROM outbox_record").update()
         jdbc.sql("DELETE FROM payments").update()
         orderApplication.reset()
     }
@@ -115,11 +140,6 @@ class PaymentProcessTest {
             .expectStatus().isNotFound()
             .expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
 
-        doThrow(ProcessEngineRefused(IllegalStateException("Camunda is not available"))).`when`(process).start(anyPayment())
-        requestPayment("ORD-1002")
-            .expectStatus().isEqualTo(503)
-            .expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
-
         assertThat(payments.findByOrderId("ORD-1002")).isNull()
     }
 
@@ -127,7 +147,7 @@ class PaymentProcessTest {
     fun `opens the check payment task for the finance team`() {
         val payment = createPayment()
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!))
+        assertThatProcessInstance(byKey(payment.processInstanceKey))
             .isActive()
             .hasActiveElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
             .hasVariable("subject", "Payment ${payment.id} · Order ORD-1001 · 129.90 EUR")
@@ -156,9 +176,9 @@ class PaymentProcessTest {
     fun `reports a received payment to the order application`() {
         val payment = createPayment()
 
-        completeTask(checkPaymentTask(payment), received).expectStatus().isNoContent()
+        completeTask(checkPaymentTask(payment), received).expectStatus().isAccepted()
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!))
+        assertThatProcessInstance(byKey(payment.processInstanceKey))
             .isCompleted()
             .hasCompletedElements(
                 FlowNodes.UserTaskCheckPayment.ELEMENT_ID,
@@ -190,7 +210,7 @@ class PaymentProcessTest {
             .expectBody()
             .jsonPath("$.errors[0].message").isEqualTo("The received amount must match the invoice amount of 129.90 EUR")
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!)).isActive().hasActiveElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
+        assertThatProcessInstance(byKey(payment.processInstanceKey)).isActive().hasActiveElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
         assertThat(payments.find(payment.id)!!.status).isEqualTo(PaymentStatus.OPEN)
     }
 
@@ -201,7 +221,7 @@ class PaymentProcessTest {
 
         processTest.increaseTime(Duration.ofDays(3))
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!))
+        assertThatProcessInstance(byKey(payment.processInstanceKey))
             .isActive()
             .hasCompletedElements(FlowNodes.ServiceTaskSendPaymentReminder.ELEMENT_ID, FlowNodes.EndEventReminderSent.ELEMENT_ID)
             .hasActiveElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
@@ -215,7 +235,7 @@ class PaymentProcessTest {
 
         processTest.increaseTime(Duration.ofDays(14))
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!))
+        assertThatProcessInstance(byKey(payment.processInstanceKey))
             .isCompleted()
             .hasTerminatedElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
             .hasCompletedElements(
@@ -235,9 +255,9 @@ class PaymentProcessTest {
         orderApplication.answerNext(HttpStatus.SERVICE_UNAVAILABLE)
         val payment = createPayment()
 
-        completeTask(checkPaymentTask(payment), received).expectStatus().isNoContent()
+        completeTask(checkPaymentTask(payment), received).expectStatus().isAccepted()
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!)).isCompleted().hasNoActiveIncidents()
+        assertThatProcessInstance(byKey(payment.processInstanceKey)).isCompleted().hasNoActiveIncidents()
         assertThat(orderApplication.results).hasSize(2)
     }
 
@@ -246,14 +266,67 @@ class PaymentProcessTest {
         orderApplication.answerNext(HttpStatus.CONFLICT)
         val payment = createPayment()
 
-        completeTask(checkPaymentTask(payment), received).expectStatus().isNoContent()
+        completeTask(checkPaymentTask(payment), received).expectStatus().isAccepted()
 
-        assertThatProcessInstance(byKey(payment.processInstanceKey!!)).isActive().hasActiveIncidents()
+        assertThatProcessInstance(byKey(payment.processInstanceKey)).isActive().hasActiveIncidents()
         val incident = camunda.newIncidentSearchRequest()
             .filter { it.processInstanceKey(payment.processInstanceKey) }
             .send().join().items().single()
         assertThat(incident.errorMessage).startsWith("The order application answered 409")
         assertThat(orderApplication.results).hasSize(1)
+    }
+
+    @Test
+    fun `tells Camunda nothing about a decision that is not committed`() {
+        val payment = createPayment()
+        val task = checkPaymentTask(payment)
+
+        transactions.executeWithoutResult {
+            decisions.record(task.userTaskKey.toString(), payment, PaymentDecision.paid(BigDecimal("129.90")))
+            it.setRollbackOnly()
+        }
+
+        // The outbox looks for new commands every 200 ms.
+        verify(userTasks, after(1000).never()).completeTask(anyCompletion())
+        assertThat(payments.find(payment.id)!!.status).isEqualTo(PaymentStatus.OPEN)
+        completeTask(task, received).expectStatus().isAccepted()
+        assertThatProcessInstance(byKey(payment.processInstanceKey)).isCompleted()
+    }
+
+    @Test
+    fun `finishes a payment on its own when a request to Camunda and an answer get lost`() {
+        losingARequestAndAnAnswer().`when`(processes).startProcess(anyStart())
+        losingARequestAndAnAnswer().`when`(userTasks).completeTask(anyCompletion())
+        val payment = createPayment()
+
+        completeTask(checkPaymentTask(payment), received).expectStatus().isAccepted()
+
+        assertThatProcessInstance(byKey(payment.processInstanceKey)).isCompleted().hasVariable("paymentStatus", "PAID")
+        await().atMost(Duration.ofSeconds(30)).until { outbox().isEmpty() }
+        verify(processes, times(3)).startProcess(anyStart())
+        verify(userTasks, times(3)).completeTask(anyCompletion())
+        assertThat(processInstancesOf(payment)).hasSize(1)
+        assertThat(orderApplication.results).hasSize(1)
+    }
+
+    @Test
+    fun `gives up on a completion that a listener denies until a person sends it again`() {
+        val denial = ProblemDetail().setStatus(409).setDetail("Completion of the User Task was denied by Task Listener. Reason to deny: 'Amount missing'")
+        doThrow(ProblemException(409, "Conflict", denial)).doCallRealMethod().`when`(userTasks).completeTask(anyCompletion())
+        val payment = createPayment()
+
+        completeTask(checkPaymentTask(payment), received).expectStatus().isAccepted()
+
+        await().atMost(Duration.ofSeconds(30)).until { outbox() == listOf("FAILED") }
+        verify(userTasks, times(1)).completeTask(anyCompletion())
+        assertThatProcessInstance(byKey(payment.processInstanceKey)).isActive().hasActiveElements(FlowNodes.UserTaskCheckPayment.ELEMENT_ID)
+
+        // The statement of docs/architecture.md.
+        jdbc.sql("UPDATE outbox_record SET status = 'NEW', failure_count = 0, next_retry_at = now() WHERE status = 'FAILED' AND record_key = :paymentId")
+            .param("paymentId", payment.id)
+            .update()
+
+        assertThatProcessInstance(byKey(payment.processInstanceKey)).isCompleted()
     }
 
     private fun requestPayment(orderId: String, amount: String = "129.90", callbackUrl: String = callbackUrl(orderId)) =
@@ -269,8 +342,26 @@ class PaymentProcessTest {
 
     private fun callbackUrl(orderId: String) = "http://localhost:$port/fake-order-app/api/v1/orders/$orderId/payment-result"
 
-    /** Mockito's matcher returns null, which a Kotlin parameter refuses; the matcher still counts, not the stand-in. */
-    private fun anyPayment(): Payment = any(Payment::class.java) ?: aPayment()
+    /** The first command does not reach Camunda. Camunda carries out the second, but its answer gets lost. */
+    private fun losingARequestAndAnAnswer(): Stubber =
+        doThrow(IllegalStateException("Camunda is not available"))
+            .doAnswer { it.callRealMethod(); throw IllegalStateException("The answer got lost.") }
+            .doCallRealMethod()
+
+    // Mockito's matcher returns null, which a Kotlin parameter refuses; the matcher still counts, not the stand-in.
+    private fun anyStart(): StartProcessCommand = any(StartProcessCommand::class.java) ?: StartProcessByDefinitionCmd("")
+
+    private fun anyCompletion(): CompleteTaskCmd = any(CompleteTaskCmd::class.java) ?: CompleteTaskCmd("")
+
+    /** The status of every command that waits in the outbox. */
+    private fun outbox(): List<String> = jdbc.sql("SELECT status FROM outbox_record").query { row, _ -> row.getString("status") }.list()
+
+    /** The process of the payment, once it has started. */
+    private val Payment.processInstanceKey: Long
+        get() = await().atMost(Duration.ofSeconds(30)).until({ processInstancesOf(this) }) { it.isNotEmpty() }.first()
+
+    private fun processInstancesOf(payment: Payment): List<Long> =
+        camunda.newProcessInstanceSearchRequest().filter { it.businessId(payment.id) }.send().join().items().map { it.processInstanceKey }
 
     private fun createPayment(orderId: String = "ORD-1001"): Payment {
         requestPayment(orderId).expectStatus().isCreated()
@@ -278,7 +369,7 @@ class PaymentProcessTest {
     }
 
     private fun checkPaymentTask(payment: Payment): UserTask {
-        assertThatUserTask(byProcessInstanceKey(payment.processInstanceKey!!)).isCreated()
+        assertThatUserTask(byProcessInstanceKey(payment.processInstanceKey)).isCreated()
         return camunda.newUserTaskSearchRequest()
             .filter { it.processInstanceKey(payment.processInstanceKey).elementId(FlowNodes.UserTaskCheckPayment.ELEMENT_ID) }
             .send().join().items().single()

@@ -10,7 +10,7 @@ import {
 import { currentUser, rejectUser, useSession } from '../session';
 import { toStateQuery, type StartFormRef, type StateFilter } from '../desk/location';
 import { ApiProblem, createApiClient, isProblem } from './client';
-import type { StartResult, Task, TaskQuery } from './types';
+import type { Task, TaskQuery } from './types';
 
 export const api = createApiClient({ currentUser });
 
@@ -46,7 +46,7 @@ export const keys = {
   form: (key: string, user: string | null, assignee: string | null | undefined, state: string) =>
     ['form', key, user, assignee ?? null, state] as const,
   startForm: (ref: StartFormRef, user: string | null) => ['start-form', ref.domain, ref.id, user] as const,
-  firstTask: (processInstanceKey: string) => ['first-task', processInstanceKey] as const,
+  firstTask: (domain: string, businessId: string | null) => ['first-task', domain, businessId] as const,
 };
 
 const DIRECTORY = { staleTime: 5 * 60_000 };
@@ -101,8 +101,8 @@ const syncRetry = {
 /**
  * The form of a task. It is fetched again when the assignee or the state changes, because the application decides
  * with them whether the form is editable and what it shows. While it is shown it is never refetched in the
- * background, which would drop what the user entered; once it is no longer shown it is forgotten, so coming back
- * shows what the application keeps now, a saved draft included.
+ * background, which would drop what the user entered, unless the application refused the user (`reloadForm`); once
+ * it is no longer shown it is forgotten, so coming back shows what the application keeps now, a saved draft included.
  */
 export function useTaskForm(task: Task, enabled: boolean) {
   const { userId } = useSession();
@@ -131,15 +131,15 @@ export function useStartForm(ref: StartFormRef) {
   });
 }
 
-/** Waits for the first task of a process instance the user just started. */
-export function useFirstTask(started: StartResult | null, waiting: boolean) {
+/** Waits for the first task of a process the user just started; its business ID is known before the process runs. */
+export function useFirstTask(domain: string, businessId: string | null, waiting: boolean) {
   return useQuery({
-    queryKey: keys.firstTask(started?.processInstanceKey ?? ''),
+    queryKey: keys.firstTask(domain, businessId),
     queryFn: async ({ signal }) => {
-      const query = { processInstanceKey: started?.processInstanceKey, state: 'OPEN', sort: 'CREATED_AT', descending: false, limit: 1 } as const;
+      const query = { domain, businessId: businessId ?? undefined, state: 'OPEN', sort: 'CREATED_AT', descending: false, limit: 1 } as const;
       return (await api.tasks(query, signal)).items[0] ?? null;
     },
-    enabled: started !== null && waiting,
+    enabled: businessId !== null && waiting,
     refetchInterval: (query) => (query.state.data ? false : 1000),
     staleTime: 0,
     gcTime: 0,
@@ -161,9 +161,14 @@ export function refreshTasks(client: Client, userTaskKeys: Iterable<string>) {
   }
 }
 
-/** After a command the projection is already up to date, so everything that shows the task is loaded again. */
+/** Loads again everything that shows the task. After a 202 it may look as before until `task-changed` arrives. */
 export function refreshTask(client: Client, task: Task | string) {
   refreshTasks(client, [typeof task === 'string' ? task : task.userTaskKey]);
+}
+
+/** Loads the form of the task again, because its application knows more than the task shows. */
+export function reloadForm(client: Client, userTaskKey: string) {
+  void client.invalidateQueries({ queryKey: ['form', userTaskKey] });
 }
 
 /**

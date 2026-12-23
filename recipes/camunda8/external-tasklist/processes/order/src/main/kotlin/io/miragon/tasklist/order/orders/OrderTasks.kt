@@ -14,6 +14,6 @@ val TaskContext.editable: Boolean
 fun OrderRepository.findFor(context: TaskContext): Order =
     find(context.orderId()) ?: throw BadTasklistRequest("There is no order ${context.orderId()}.")
 
-/** Loads the task's order and locks it, so a cancellation cannot slip between check and completion. */
+/** Loads the task's order and locks it, so a cancellation cannot slip between the check of its status and the change. */
 fun OrderRepository.lockFor(context: TaskContext): Order =
     lock(context.orderId()) ?: throw BadTasklistRequest("There is no order ${context.orderId()}.")

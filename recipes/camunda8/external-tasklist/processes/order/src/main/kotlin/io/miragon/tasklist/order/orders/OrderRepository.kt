@@ -44,14 +44,12 @@ class OrderRepository(private val jdbc: JdbcClient) {
     /** Loads the order and locks it until the transaction ends, so calls for the same order run one after the other. */
     fun lock(orderId: String): Order? = load(orderId, lock = true)
 
-    fun recordProcessInstance(orderId: String, processInstanceKey: Long) =
-        update(orderId, "process_instance_key = :key", "key" to processInstanceKey)
-
     fun recordCheck(orderId: String, status: OrderStatus, comment: String?) =
         update(orderId, "status = :status, check_comment = :comment", "status" to status.name, "comment" to comment)
 
+    /** Leaves the status alone: when a job runs again, the result of the payment may be there already. */
     fun recordPaymentRequest(orderId: String, paymentId: String) =
-        update(orderId, "status = 'AWAITING_PAYMENT', payment_id = :paymentId", "paymentId" to paymentId)
+        update(orderId, "payment_id = :paymentId", "paymentId" to paymentId)
 
     fun recordPaymentResult(orderId: String, paymentId: String, result: PaymentStatus, reason: String?, status: OrderStatus) =
         update(
@@ -127,7 +125,6 @@ class OrderRepository(private val jdbc: JdbcClient) {
         paymentReason = getString("payment_reason"),
         shippingDate = getObject("shipping_date", LocalDate::class.java),
         deliveryNote = getString("delivery_note"),
-        processInstanceKey = getObject("process_instance_key", Long::class.javaObjectType),
         createdAt = getObject("created_at", OffsetDateTime::class.java),
         updatedAt = getObject("updated_at", OffsetDateTime::class.java),
     )

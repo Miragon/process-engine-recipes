@@ -1,5 +1,13 @@
 package io.miragon.tasklist.order
 
+import dev.bpmcrafters.processengineapi.correlation.CorrelateMessageCmd
+import dev.bpmcrafters.processengineapi.correlation.Correlation
+import dev.bpmcrafters.processengineapi.correlation.CorrelationApi
+import dev.bpmcrafters.processengineapi.process.StartProcessApi
+import dev.bpmcrafters.processengineapi.process.StartProcessByDefinitionCmd
+import dev.bpmcrafters.processengineapi.process.StartProcessCommand
+import dev.bpmcrafters.processengineapi.task.CompleteTaskCmd
+import dev.bpmcrafters.processengineapi.task.UserTaskCompletionApi
 import io.camunda.client.CamundaClient
 import io.camunda.client.api.search.response.UserTask
 import io.camunda.process.test.api.CamundaAssert.assertThat
@@ -15,12 +23,19 @@ import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.doAnswer
+import org.mockito.Mockito.doThrow
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.net.ServerSocket
@@ -37,6 +52,7 @@ import java.time.LocalDate
     properties = [
         "camunda.process-test.assertion.timeout=PT30S",
         "camunda.process-test.camunda-env-vars[JAVA_TOOL_OPTIONS]=-Xms256m -Xmx1g",
+        "camunda.process-test.camunda-env-vars[CAMUNDA_PROCESSINSTANCECREATION_BUSINESSIDUNIQUENESSENABLED]=true",
     ],
 )
 @CamundaSpringProcessTest
@@ -45,13 +61,27 @@ class OrderProcessTest(
     @Autowired private val camunda: CamundaClient,
     @Autowired private val payments: FakePaymentApp,
     @Autowired private val mapper: JsonMapper,
+    @Autowired private val jdbc: JdbcClient,
 ) {
+    @MockitoSpyBean
+    private lateinit var processes: StartProcessApi
+
+    @MockitoSpyBean
+    private lateinit var messages: CorrelationApi
+
+    @MockitoSpyBean
+    private lateinit var userTasks: UserTaskCompletionApi
+
     private val app = AppClient(BASE_URL, mapper)
     private val sales = UserContext("alice", listOf("sales"))
     private val warehouse = UserContext("walter", listOf("warehouse"))
 
+    /** Every test starts with an empty Camunda, so a command left over from the last one would have no process. */
     @BeforeEach
-    fun resetPaymentApp() = payments.reset()
+    fun forgetTheLastTest() {
+        payments.reset()
+        jdbc.sql("DELETE FROM outbox_record").update()
+    }
 
     @Test
     fun `places an order through the start form and lets sales check it`() {
@@ -107,7 +137,7 @@ class OrderProcessTest(
         payments.failNext(1)
         val (orderId, processInstanceKey) = placeOrder()
 
-        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(204)
+        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(202)
 
         // The payment application answers 503 first, so the worker retries after a backoff.
         await().atMost(Duration.ofSeconds(30)).until { payments.requestsFor(orderId).size == 2 }
@@ -153,7 +183,8 @@ class OrderProcessTest(
         assertThat(incomplete.json["errors"].values().map { it["field"].asString() }).containsExactly("items")
 
         val packed = halfPacked + ("items" to listOf(mapOf("itemId" to "city-helmet", "ready" to true), mapOf("itemId" to "folding-lock", "ready" to true)))
-        assertThat(complete(task, warehouse, packed).status).isEqualTo(204)
+        assertThat(complete(task, warehouse, packed).status).isEqualTo(202)
+        assertThat(complete(task, warehouse, packed).json["code"].asString()).describedAs("the second time").isEqualTo("TASK_NOT_ACTIVE")
 
         assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements(FlowNodes.EndEventOrderShipped.ELEMENT_ID)
         assertThat(order(orderId)["status"].asString()).isEqualTo("SHIPPED")
@@ -168,7 +199,7 @@ class OrderProcessTest(
         val withoutReason = complete(task, sales, mapOf("approved" to false))
         assertThat(withoutReason.status).isEqualTo(422)
         assertThat(withoutReason.json["errors"].values().single()["field"].asString()).isEqualTo("comment")
-        assertThat(complete(task, sales, mapOf("approved" to false, "comment" to "Out of stock until spring")).status).isEqualTo(204)
+        assertThat(complete(task, sales, mapOf("approved" to false, "comment" to "Out of stock until spring")).status).isEqualTo(202)
 
         assertThat(byKey(processInstanceKey)).isCompleted().hasCompletedElements(FlowNodes.EndEventOrderDeclined.ELEMENT_ID)
         assertThat(order(orderId)["status"].asString()).isEqualTo("DECLINED")
@@ -197,7 +228,7 @@ class OrderProcessTest(
     @Test
     fun `keeps an approved order and cancels it when the payment is rejected`() {
         val (orderId, processInstanceKey) = placeOrder()
-        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(204)
+        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(202)
 
         val cancellation = app.post("/api/v1/orders/$orderId/cancellation", mapOf("reason" to "Too late"))
         assertThat(cancellation.status).isEqualTo(409)
@@ -214,15 +245,49 @@ class OrderProcessTest(
     }
 
     @Test
-    fun `asks the payment application to report again while the order process does not wait for the result`() {
-        val (orderId, _) = placeOrder()
+    fun `cancels an order whose process has not started yet`() {
+        doThrow(IllegalStateException("Camunda is not available")).doCallRealMethod().`when`(processes).startProcess(anyStart())
+        val orderId = submitOrder()
 
-        val early = app.post("/api/v1/orders/$orderId/payment-result", mapOf("paymentId" to "PAY-$orderId", "status" to "PAID"))
+        assertThat(app.post("/api/v1/orders/$orderId/cancellation", mapOf("reason" to "Ordered twice")).status).isEqualTo(204)
 
-        assertThat(early.status).isEqualTo(503)
-        assertThat(early.headers.getFirst("Retry-After")).isEqualTo("2")
-        assertThat(early.json["code"].asString()).isEqualTo("PROCESS_NOT_WAITING")
-        assertThat(order(orderId)["payment"].isNull).isTrue()
+        assertThat(byKey(processInstanceOf(orderId))).isCompleted().hasCompletedElements(FlowNodes.EndEventOrderCanceled.ELEMENT_ID)
+        assertThat(order(orderId)["status"].asString()).isEqualTo("CANCELED")
+        assertThat(order(orderId)["cancelReason"].asString()).isEqualTo("Ordered twice")
+    }
+
+    @Test
+    fun `keeps a payment result that is faster than the order process`() {
+        // The process asks for the payment again after 2 s. The result is there before.
+        payments.failNext(1)
+        val (orderId, processInstanceKey) = placeOrder()
+        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(202)
+        await().atMost(Duration.ofSeconds(30)).until { payments.requestsFor(orderId).size == 1 }
+
+        assertThat(app.post("/api/v1/orders/$orderId/payment-result", mapOf("paymentId" to "PAY-$orderId", "status" to "PAID")).status).isEqualTo(204)
+
+        openTask(processInstanceKey, FlowNodes.UserTaskPrepareDelivery.ELEMENT_ID)
+        assertThat(payments.requestsFor(orderId)).hasSize(2)
+        assertThat(order(orderId)["status"].asString()).isEqualTo("PREPARING")
+    }
+
+    @Test
+    fun `sends a command again when its answer got lost, and nothing happens twice`() {
+        loseNextAnswerOf(processes).startProcess(anyStart())
+        loseNextAnswerOf(userTasks).completeTask(anyCompletion())
+        loseNextAnswerOf(messages).correlateMessage(anyMessage())
+
+        val (orderId, processInstanceKey) = placeOrder()
+        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(202)
+        assertThat(byKey(processInstanceKey)).isWaitingForMessage(Messages.PAYMENT_RECEIVED.value, orderId)
+        assertThat(app.post("/api/v1/orders/$orderId/payment-result", mapOf("paymentId" to "PAY-$orderId", "status" to "PAID")).status).isEqualTo(204)
+
+        openTask(processInstanceKey, FlowNodes.UserTaskPrepareDelivery.ELEMENT_ID)
+        await().atMost(Duration.ofSeconds(30)).until { jdbc.sql("SELECT count(*) FROM outbox_record").query(Int::class.java).single() == 0 }
+        verify(processes, times(2)).startProcess(anyStart())
+        verify(userTasks, times(2)).completeTask(anyCompletion())
+        verify(messages, times(2)).correlateMessage(anyMessage())
+        assertThat(processInstancesOf(orderId)).containsExactly(processInstanceKey)
     }
 
     @Test
@@ -230,7 +295,7 @@ class OrderProcessTest(
         payments.refuseWith(HttpStatus.CONFLICT)
         val (orderId, processInstanceKey) = placeOrder()
 
-        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(204)
+        assertThat(complete(openTask(processInstanceKey, FlowNodes.UserTaskCheckOrder.ELEMENT_ID), sales, mapOf("approved" to true)).status).isEqualTo(202)
 
         assertThat(byKey(processInstanceKey)).hasActiveIncidents()
         val incident = camunda.newIncidentSearchRequest().filter { it.processInstanceKey(processInstanceKey) }.send().join().items().single()
@@ -239,11 +304,31 @@ class OrderProcessTest(
         assertThat(payments.requestsFor(orderId)).hasSize(1)
     }
 
-    private fun placeOrder(): Pair<String, Long> {
+    /** Places an order and waits for its process. */
+    private fun placeOrder(): Pair<String, Long> = submitOrder().let { it to processInstanceOf(it) }
+
+    private fun submitOrder(): String {
         val answer = app.provider("/tasklist/v1/start-forms/new-order/submission", mapOf("user" to sales, "data" to ALICE_ORDER))
         assertThat(answer.status).isEqualTo(201)
-        return answer.json["businessId"].asString() to answer.json["processInstanceKey"].asString().toLong()
+        return answer.json["businessId"].asString()
     }
+
+    private fun processInstanceOf(orderId: String): Long =
+        await().atMost(Duration.ofSeconds(30)).until({ processInstancesOf(orderId) }) { it.isNotEmpty() }.first()
+
+    private fun processInstancesOf(orderId: String): List<Long> =
+        camunda.newProcessInstanceSearchRequest().filter { it.businessId(orderId) }.send().join().items().map { it.processInstanceKey }
+
+    /** Camunda carries out the next command, but its answer gets lost. */
+    private fun <T : Any> loseNextAnswerOf(api: T): T =
+        doAnswer { it.callRealMethod(); throw IllegalStateException("The answer got lost.") }.doCallRealMethod().`when`(api)
+
+    // Mockito's matcher returns null, which a Kotlin parameter refuses; the matcher still counts, not the stand-in.
+    private fun anyStart(): StartProcessCommand = any(StartProcessCommand::class.java) ?: StartProcessByDefinitionCmd("")
+
+    private fun anyCompletion(): CompleteTaskCmd = any(CompleteTaskCmd::class.java) ?: CompleteTaskCmd("")
+
+    private fun anyMessage(): CorrelateMessageCmd = any(CorrelateMessageCmd::class.java) ?: CorrelateMessageCmd("", Correlation.withKey(""))
 
     private fun openTask(processInstanceKey: Long, elementId: String): UserTask {
         assertThat(byElementId(elementId, processInstanceKey)).isCreated()

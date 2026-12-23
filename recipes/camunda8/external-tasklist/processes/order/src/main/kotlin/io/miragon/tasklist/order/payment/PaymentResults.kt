@@ -1,13 +1,13 @@
 package io.miragon.tasklist.order.payment
 
-import dev.bpmcrafters.processengineapi.correlation.CorrelationApi
 import io.miragon.tasklist.contract.DomainConflict
+import io.miragon.tasklist.order.engine.EngineCommand
+import io.miragon.tasklist.order.engine.EngineOutbox
 import io.miragon.tasklist.order.orders.Order
 import io.miragon.tasklist.order.orders.OrderNotFound
 import io.miragon.tasklist.order.orders.OrderRepository
 import io.miragon.tasklist.order.orders.OrderStatus
 import io.miragon.tasklist.order.orders.PaymentStatus
-import io.miragon.tasklist.order.orders.correlateToOrder
 import io.miragon.tasklist.order.process.Messages
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -18,9 +18,6 @@ data class PaymentResult(
     val status: PaymentStatus,
     val reason: String? = null,
 )
-
-/** The order process does not wait for a payment result yet; the payment application should try again later. */
-class ProcessNotWaiting(message: String) : RuntimeException(message)
 
 sealed interface PaymentResultDecision {
     data object Apply : PaymentResultDecision
@@ -38,7 +35,7 @@ fun decide(order: Order, result: PaymentResult): PaymentResultDecision = when {
         PaymentResultDecision.Contradiction("Payment ${order.paymentId} of order ${order.id} was already reported as ${order.paymentStatus}.")
     order.paymentId != null && order.paymentId != result.paymentId ->
         PaymentResultDecision.Contradiction("Order ${order.id} waits for payment ${order.paymentId}, not ${result.paymentId}.")
-    order.status != OrderStatus.CHECKING && order.status != OrderStatus.AWAITING_PAYMENT ->
+    order.status != OrderStatus.AWAITING_PAYMENT ->
         PaymentResultDecision.Contradiction("Order ${order.id} does not wait for a payment, it is ${order.status}.")
     else -> PaymentResultDecision.Apply
 }
@@ -46,12 +43,12 @@ fun decide(order: Order, result: PaymentResult): PaymentResultDecision = when {
 @Service
 class PaymentResults(
     private val orders: OrderRepository,
-    private val messages: CorrelationApi,
+    private val engine: EngineOutbox,
 ) {
 
     /**
-     * Stores the result and passes it to the waiting order process in one transaction. If the process does not
-     * wait yet, nothing is stored, so the payment application can simply report again.
+     * Stores the result together with the message for the order process. A quick payment can be ahead of the process;
+     * Camunda keeps the message until the process waits for it.
      */
     @Transactional
     fun apply(orderId: String, result: PaymentResult) {
@@ -66,9 +63,7 @@ class PaymentResults(
                 }
                 orders.recordPaymentResult(order.id, result.paymentId, result.status, result.reason, status)
                 val variables = mapOf("paymentId" to result.paymentId, "paymentReason" to result.reason)
-                if (!messages.correlateToOrder(message, order.id, variables)) {
-                    throw ProcessNotWaiting("Order ${order.id} does not wait for a payment result yet. Report it again later.")
-                }
+                engine.store(EngineCommand.SendMessage(order.id, message.value, variables))
             }
         }
     }

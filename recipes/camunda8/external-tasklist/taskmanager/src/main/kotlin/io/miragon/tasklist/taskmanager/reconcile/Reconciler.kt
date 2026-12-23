@@ -60,10 +60,16 @@ class Reconciler(
         return corrected + if (discovered) 0 else discoverMissing(now)
     }
 
+    /**
+     * On its own thread, because the user waits for the answer of the application. An application can be ahead of its
+     * process, also while Camunda is down and would keep this check waiting.
+     */
     @EventListener
     fun onTaskReportedInactive(event: TaskReportedInactive) {
-        runCatching { verify(event.task) }
-            .onFailure { log.warn("Checking task {} failed: {}", event.task.userTaskKey, it.message) }
+        Thread.ofVirtual().name("verify-${event.task.userTaskKey}").start {
+            runCatching { verify(event.task) }
+                .onFailure { log.warn("Checking task {} failed: {}", event.task.userTaskKey, it.message) }
+        }
     }
 
     /** Checks one open task against Camunda; returns true if it was closed. */

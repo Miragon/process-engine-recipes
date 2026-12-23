@@ -8,7 +8,7 @@ test('finance claims Check payment and completes its JSON form after the applica
   const orderId = await placeOrder(alice, 'Jana Novak');
   const checkOrder = await waitForTask(alice, { domain: 'order', q: orderId }, (t) => t.name === 'Check order');
   await claim(alice, checkOrder.userTaskKey);
-  expect((await complete(alice, checkOrder.userTaskKey, { approved: true })).status()).toBe(204);
+  expect((await complete(alice, checkOrder.userTaskKey, { approved: true })).status()).toBe(202);
   const checkPayment = await waitForTask(bob, { domain: 'payment', q: orderId, state: 'OPEN' }, (t) => t.name === 'Check payment');
   const paymentId = checkPayment.businessId ?? '';
 
@@ -51,8 +51,9 @@ test('finance claims Check payment and completes its JSON form after the applica
   await expect(amount).not.toHaveAttribute('aria-invalid', 'true');
   await detail.getByRole('button', { name: 'Complete task' }).click();
 
+  // The toast comes with the 202 and leaves after a few seconds; the task closes once Camunda has completed it.
+  await expect(page.getByRole('status').filter({ hasText: 'Check payment submitted.' })).toBeVisible();
   await expect(detail.getByText('This task was completed')).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Check payment completed.' })).toBeVisible();
   expect((await taskState(bob, checkPayment.userTaskKey)).state).toBe('COMPLETED');
   await expect(row(page, paymentId)).toHaveCount(0);
 });

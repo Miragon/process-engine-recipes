@@ -1,10 +1,7 @@
 package io.miragon.tasklist.payment
 
-import dev.bpmcrafters.processengineapi.CommonRestrictions
-import dev.bpmcrafters.processengineapi.process.StartProcessApi
-import dev.bpmcrafters.processengineapi.process.StartProcessByDefinitionCmd
-import io.miragon.tasklist.payment.engine.ProcessEngineRefused
-import io.miragon.tasklist.payment.engine.await
+import io.miragon.tasklist.payment.engine.EngineCommand
+import io.miragon.tasklist.payment.engine.EngineOutbox
 import io.miragon.tasklist.payment.process.PaymentProcessProcessApi
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.stereotype.Component
@@ -23,16 +20,16 @@ data class PaymentProcessProperties(
 /** Starts `payment-process` (`bpmn/payment.bpmn`) for a payment. */
 @Component
 class PaymentProcess(
-    private val processes: StartProcessApi,
+    private val engine: EngineOutbox,
     private val properties: PaymentProcessProperties,
 ) {
-    /** Returns the key of the new process instance; throws [ProcessEngineRefused] if Camunda does not accept the start. */
-    fun start(payment: Payment): Long =
-        processes.startProcess(
-            StartProcessByDefinitionCmd(
+    /** The payment ID becomes the business ID of the process instance. Call it in the transaction that stores the payment. */
+    fun start(payment: Payment) =
+        engine.store(
+            EngineCommand.StartProcess(
+                payment.id,
                 PaymentProcessProcessApi.PROCESS_ID.value,
                 mapOf(
-                    CommonRestrictions.BUSINESS_KEY to payment.id,
                     "paymentId" to payment.id,
                     "orderId" to payment.orderId,
                     "amount" to payment.amount,
@@ -42,5 +39,5 @@ class PaymentProcess(
                     "overdueAfter" to properties.overdueAfter.toString(),
                 ),
             ),
-        ).await().instanceId.toLong()
+        )
 }

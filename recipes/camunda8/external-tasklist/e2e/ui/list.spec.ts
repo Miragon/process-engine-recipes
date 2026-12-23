@@ -71,9 +71,10 @@ test('the desk filters the tasks of both applications by domain, assignment, gro
 test('the list is a listbox: arrow keys move, Enter opens the task', async ({ page }) => {
   const alice = await tasklistAs('alice');
   const customer = `Jonas Keller ${Date.now().toString(36)}`;
+  // One after the other: the outbox starts the processes of two orders at the same time, in no fixed order.
   const olderId = await placeOrder(alice, customer);
-  const newerId = await placeOrder(alice, customer);
   await waitForTask(alice, { q: olderId }, (t) => t.name === 'Check order');
+  const newerId = await placeOrder(alice, customer);
   await waitForTask(alice, { q: newerId }, (t) => t.name === 'Check order');
 
   await openAs(page, 'alice', `/?q=${encodeURIComponent(customer)}`);

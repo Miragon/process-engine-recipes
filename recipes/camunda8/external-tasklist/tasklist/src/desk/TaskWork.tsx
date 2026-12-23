@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, Inbox, LoaderCircle, Lock, RotateCw } from 'lucide-react';
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { isProblem } from '../api/client';
-import { api, refreshTask, useTaskForm, useUsers } from '../api/queries';
+import { api, refreshTask, reloadForm, useTaskForm, useUsers } from '../api/queries';
 import type { Completion, FormData, HtmlFormView, JsonFormsView, Task } from '../api/types';
 import { count, nameOf } from '../format';
 import { FormFrame } from '../forms/FormFrame';
@@ -103,7 +103,7 @@ export function TaskWork({ task }: { task: Task }) {
   return (
     <div className="work" ref={work} tabIndex={-1} role="group" aria-label={`Form of ${task.name}`}>
       {form.data.type === 'json-forms' ? (
-        <JsonTaskForm key={form.data.formRef} task={task} form={form.data} readOnly={readOnly} completing={completing} handover={handover} />
+        <JsonTaskForm key={`${form.data.formRef} ${form.data.readOnly ? 'read-only' : 'editable'}`} task={task} form={form.data} readOnly={readOnly} completing={completing} handover={handover} />
       ) : (
         <HtmlTaskForm task={task} form={form.data} readOnly={readOnly} completing={completing} handover={handover} />
       )}
@@ -192,11 +192,13 @@ function TaskButtons({ task, handover, completing }: { task: Task; handover: Han
   return null;
 }
 
-const COMPLETING = { text: 'Camunda completes the task', icon: LoaderCircle };
+const COMPLETING = { text: 'Waiting for Camunda to complete the task', icon: LoaderCircle };
 
 function readOnlyHint(task: Task) {
   if (task.state === 'CANCELED') return { text: 'Read-only: the task was canceled', icon: Lock };
   if (task.state === 'COMPLETED') return { text: 'Read-only: the task was completed', icon: Lock };
+  // The assignee's own task: its application takes no more changes, but the engine has not closed the task yet.
+  if (task.actions.includes('COMPLETE')) return { text: 'Read-only: the task is about to close', icon: Lock };
   return { text: 'Read-only: claim the task to change it', icon: Lock };
 }
 
@@ -208,23 +210,29 @@ function useCompletion(task: Task) {
   const client = useQueryClient();
   const toast = useToast();
   const refused = (error: Error) => {
-    // A task that was completed or canceled meanwhile shows its new state.
-    if (isProblem(error, 409) || isProblem(error, 403)) refreshTask(client, task);
+    if (!isProblem(error, 409) && !isProblem(error, 403)) return;
+    // A task that was completed or canceled meanwhile shows its new state. Its application knows it before the process
+    // does: then the task is still open, and only its form turns read-only. The toast outlives the form that changes.
+    refreshTask(client, task);
+    reloadForm(client, task.userTaskKey);
+    toast({ tone: 'danger', message: error.message });
   };
   const complete = useMutation({
     mutationFn: (data: FormData) => api.complete(task.userTaskKey, data),
-    // From the moment it goes out until the task has closed nothing may be sent again, after a 202 also while
-    // Camunda's listeners still run. A refused completion unlocks the form again.
+    // From the moment it goes out until the task has closed nothing may be sent again, after a 202 also while the
+    // application still has to pass the completion on to Camunda. A refused completion unlocks the form again.
     onMutate: () => {
       completionSent(task.userTaskKey);
     },
     onSuccess: (outcome: Completion) => {
       refreshTask(client, task);
-      toast(
-        outcome === 'completed'
-          ? { tone: 'success', message: `${task.name} completed.` }
-          : { tone: 'info', message: 'Camunda accepted the completion. The task closes once its listeners have finished.' },
-      );
+      toast({
+        tone: 'success',
+        message:
+          outcome === 'completed'
+            ? `${task.name} completed.`
+            : `${task.name} submitted. The task closes once Camunda has completed it.`,
+      });
     },
     onError: (error) => {
       completionSettled(task.userTaskKey);
@@ -341,7 +349,7 @@ function HtmlTaskForm({ task, form, readOnly, completing, handover }: TaskFormPr
     }
   };
   const onSubmit = (data: FormData) =>
-    answer(async () => ((await complete.mutateAsync(data)) === 'completed' ? 'Task completed.' : 'Camunda accepted the completion.'));
+    answer(async () => ((await complete.mutateAsync(data)) === 'completed' ? 'Task completed.' : 'Submitted. The task closes once Camunda has completed it.'));
   const onDraft = (data: FormData) =>
     answer(async () => {
       await draft.mutateAsync(data);

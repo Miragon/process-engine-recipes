@@ -5,7 +5,7 @@ import { Play, RotateCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { isProblem } from '../api/client';
 import { api, useFirstTask, useStartForm, useStartForms } from '../api/queries';
-import type { FormData, JsonFormsView, StartResult } from '../api/types';
+import type { FormData, JsonFormsView } from '../api/types';
 import { FormFrame } from '../forms/FormFrame';
 import { refusal } from '../forms/frameHost';
 import { JsonForm } from '../forms/LazyJsonForm';
@@ -31,9 +31,10 @@ export function StartFormDetail({ start, onClose, onOpenTask }: StartFormDetailP
   const entry = entries?.find((candidate) => candidate.domain === start.domain && candidate.id === start.id);
   const form = useStartForm(start);
   const toast = useToast();
-  const [placed, setPlaced] = useState<StartResult | null>(null);
+  /** The business ID of what the user placed. */
+  const [placed, setPlaced] = useState<string | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
-  const firstTask = useFirstTask(placed, placed !== null && !gaveUp);
+  const firstTask = useFirstTask(start.domain, placed, !gaveUp);
 
   const submission = useMutation({ mutationFn: (data: FormData) => api.submitStartForm(start.domain, start.id, data) });
 
@@ -51,9 +52,9 @@ export function StartFormDetail({ start, onClose, onOpenTask }: StartFormDetailP
     };
   }, [placed]);
 
-  const started = (result: StartResult) => {
-    setPlaced(result);
-    toast({ tone: 'success', message: result.businessId ? `${result.businessId} placed.` : 'Process started.' });
+  const started = (businessId: string) => {
+    setPlaced(businessId);
+    toast({ tone: 'success', message: `${businessId} placed.` });
   };
 
   const label = entry?.label ?? start.id;
@@ -74,7 +75,7 @@ export function StartFormDetail({ start, onClose, onOpenTask }: StartFormDetailP
       </div>
 
       {placed && (
-        <StatusBox tone={gaveUp ? 'info' : 'success'} title={placed.businessId ? `${placed.businessId} placed` : 'Process started'}>
+        <StatusBox tone={gaveUp ? 'info' : 'success'} title={`${placed} placed`}>
           {gaveUp
             ? 'Its first task has not shown up yet. It appears in the list as soon as the process creates it.'
             : 'Its first task opens here as soon as the process creates it.'}
@@ -107,7 +108,9 @@ export function StartFormDetail({ start, onClose, onOpenTask }: StartFormDetailP
           onClose={onClose}
           onSubmit={(data, state) => {
             submission.mutate(data, {
-              onSuccess: started,
+              onSuccess: ({ businessId }) => {
+                started(businessId);
+              },
               onError: (error) => {
                 if (isProblem(error)) state.reject(error);
               },
@@ -124,9 +127,9 @@ export function StartFormDetail({ start, onClose, onOpenTask }: StartFormDetailP
             title={`${label}: form of ${domainLabel}`}
             onSubmit={async (data): Promise<ResultPayload> => {
               try {
-                const result = await submission.mutateAsync(data);
-                started(result);
-                return { ok: true, message: result.businessId ? `${result.businessId} placed.` : 'Process started.' };
+                const { businessId } = await submission.mutateAsync(data);
+                started(businessId);
+                return { ok: true, message: `${businessId} placed.` };
               } catch (error) {
                 return refusal(error);
               }
