@@ -509,3 +509,49 @@ updates:
       cibseven-agentic-orchestration-maven-security:
         applies-to: security-updates
         patterns: ['*']
+
+  - package-ecosystem: 'maven'
+    directory: '/recipes/camunda8/process-contracts'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    ignore:
+      # A Camunda minor or major upgrade is a migration of the recipe, not a dependency bump.
+      - dependency-name: 'io.camunda:*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: 'io.camunda.connector:*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+    groups:
+      process-contracts-maven:
+        applies-to: version-updates
+        patterns: ['*']
+      process-contracts-maven-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  - package-ecosystem: 'npm'
+    directory: '/recipes/camunda8/process-contracts'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    groups:
+      process-contracts-npm:
+        applies-to: version-updates
+        patterns: ['*']
+      process-contracts-npm-security:
+        applies-to: security-updates
+        patterns: ['*']

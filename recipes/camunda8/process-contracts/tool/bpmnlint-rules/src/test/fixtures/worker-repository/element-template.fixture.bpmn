@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_WorkerTemplate"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_WorkerTemplate" isExecutable="true">
+    <!-- GOOD: the template as the connector generates it, the optional input left out. -->
+    <bpmn:serviceTask id="Task_Good" zeebe:modelerTemplate="Test-Worker" zeebe:modelerTemplateVersion="2">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo:test:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="operation" value="doIt" />
+          <zeebe:header key="elementTemplateVersion" value="2" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: a job worker task without any template. -->
+    <bpmn:serviceTask id="Task_NoTemplate">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo:test:1" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: a template nobody generates. -->
+    <bpmn:serviceTask id="Task_UnknownTemplate" zeebe:modelerTemplate="Test-DoesNotExist" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo:test:1" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: the connector was changed, the task still carries the old version. -->
+    <bpmn:serviceTask id="Task_StaleVersion" zeebe:modelerTemplate="Test-Worker" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo:test:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="operation" value="doIt" />
+          <zeebe:header key="elementTemplateVersion" value="1" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: no connector of the backend serves this job type. -->
+    <bpmn:serviceTask id="Task_WrongJobType" zeebe:modelerTemplate="Test-Worker" zeebe:modelerTemplateVersion="2">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo:other:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="operation" value="doIt" />
+          <zeebe:header key="elementTemplateVersion" value="2" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: a typo in the input name; the connector never reads it. -->
+    <bpmn:serviceTask id="Task_UnknownInput" zeebe:modelerTemplate="Test-Worker" zeebe:modelerTemplateVersion="2">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo:test:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:input source="=bikeId" target="bikeIdd" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="operation" value="doIt" />
+          <zeebe:header key="elementTemplateVersion" value="2" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: the input the connector needs is missing, and the operation header too. -->
+    <bpmn:serviceTask id="Task_MissingInput" zeebe:modelerTemplate="Test-Worker" zeebe:modelerTemplateVersion="2">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo:test:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="elementTemplateVersion" value="2" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+  </bpmn:process>
+</bpmn:definitions>

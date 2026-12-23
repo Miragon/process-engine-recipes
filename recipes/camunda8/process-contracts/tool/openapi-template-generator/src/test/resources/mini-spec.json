@@ -1,0 +1,103 @@
+{
+  "swagger": "2.0",
+  "info": { "title": "Mini API", "version": "1.0" },
+  "host": "example.org",
+  "basePath": "/api",
+  "schemes": ["https"],
+  "securityDefinitions": {
+    "oauth": { "type": "oauth2", "flow": "implicit", "authorizationUrl": "https://example.org/auth", "scopes": { "write": "write" } }
+  },
+  "paths": {
+    "/things/{thingId}": {
+      "get": {
+        "operationId": "getThing",
+        "security": [{ "oauth": ["write"] }],
+        "parameters": [
+          { "name": "thingId", "in": "path", "required": true, "type": "integer" },
+          { "name": "verbose", "in": "query", "required": false, "type": "boolean" }
+        ],
+        "responses": { "200": { "description": "ok", "schema": { "$ref": "#/definitions/Thing" } } }
+      }
+    },
+    "/things": {
+      "post": {
+        "operationId": "createThing",
+        "consumes": ["application/json"],
+        "parameters": [
+          { "name": "body", "in": "body", "required": true, "schema": { "$ref": "#/definitions/Thing" } }
+        ],
+        "responses": { "200": { "description": "ok", "schema": { "$ref": "#/definitions/Thing" } } }
+      },
+      "get": {
+        "operationId": "listThings",
+        "produces": ["application/json", "application/xml"],
+        "responses": {
+          "200": { "description": "ok", "schema": { "type": "array", "items": { "$ref": "#/definitions/Thing" } } },
+          "400": { "description": "invalid", "schema": { "$ref": "#/definitions/Problem" } },
+          "500": { "description": "failed", "schema": { "$ref": "#/definitions/Problem" } }
+        }
+      }
+    },
+    "/things/{thingId}/archive": {
+      "post": {
+        "operationId": "archiveThing",
+        "parameters": [{ "name": "thingId", "in": "path", "required": true, "type": "integer" }],
+        "responses": {
+          "200": { "description": "archived now", "schema": { "$ref": "#/definitions/Thing" } },
+          "202": { "description": "archive scheduled", "schema": { "$ref": "#/definitions/Job" } },
+          "404": { "description": "not found" }
+        }
+      }
+    },
+    "/things/{thingId}/touch": {
+      "put": {
+        "operationId": "touchThing",
+        "parameters": [{ "name": "thingId", "in": "path", "required": true, "type": "integer" }],
+        "responses": { "204": { "description": "touched" } }
+      }
+    },
+    "/stats": {
+      "get": {
+        "operationId": "getStats",
+        "responses": {
+          "200": { "description": "ok", "schema": { "type": "object", "additionalProperties": { "type": "integer" } } }
+        }
+      }
+    },
+    "/tree": {
+      "get": {
+        "operationId": "getTree",
+        "responses": { "200": { "description": "ok", "schema": { "$ref": "#/definitions/Node" } } }
+      }
+    }
+  },
+  "definitions": {
+    "Thing": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "active": { "type": "boolean" }
+      }
+    },
+    "Job": {
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string" }
+      }
+    },
+    "Problem": {
+      "type": "object",
+      "properties": {
+        "detail": { "type": "string" }
+      }
+    },
+    "Node": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/Node" } }
+      }
+    }
+  }
+}

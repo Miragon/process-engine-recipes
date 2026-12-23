@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "name": "Test-Template",
+  "id": "Test-Template",
+  "version": 1,
+  "appliesTo": ["bpmn:ServiceTask"],
+  "properties": [
+    { "type": "Hidden", "value": "io.camunda:http-json:1", "binding": { "type": "zeebe:taskDefinition", "property": "type" } },
+    { "id": "requiredField", "type": "String", "binding": { "type": "zeebe:input", "name": "requiredField" } },
+    { "id": "optionalField", "type": "String", "optional": true, "binding": { "type": "zeebe:input", "name": "optionalField" } },
+    { "type": "Hidden", "value": "={ a: requiredField, b: optionalField }", "binding": { "type": "zeebe:input", "name": "body" } }
+  ]
+}

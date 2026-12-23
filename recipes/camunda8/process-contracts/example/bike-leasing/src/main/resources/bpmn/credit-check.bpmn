@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="definitions_creditCheck" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:process id="creditCheck" name="Credit check" isExecutable="true">
+    <bpmn:startEvent id="startEvent_creditCheckRequested" name="Credit check requested">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=customerId" target="customerId" />
+          <zeebe:output source="=monthlyRate" target="monthlyRate" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_creditCheckRequestedToGetCreditScore</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="serviceTask_getCreditScore" name="Get credit score" zeebe:modelerTemplate="CreditCheck-GetScore" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=customerId" target="customerId" />
+          <zeebe:input source="20" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+          <zeebe:input source="bearer" target="authentication.type" />
+          <zeebe:input source="=camunda.secrets.CREDIT_CHECK_TOKEN" target="authentication.token" />
+          <zeebe:input source="getScore" target="operationId" />
+          <zeebe:input source="=&#34;/scores/&#34;+string(customerId)" target="operationPath" />
+          <zeebe:input source="={}" target="headers" />
+          <zeebe:input source="={}" target="queryParameters" />
+          <zeebe:input source="GET" target="method" />
+          <zeebe:input source="= camunda.secrets.CREDIT_CHECK_BASE_URL + operationPath" target="url" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={creditScore: response.body.score}" />
+          <zeebe:header key="retryBackoff" value="PT10S" />
+          <zeebe:header key="errorExpression" value="=if error.code = &#34;404&#34; then bpmnError(&#34;CUSTOMER_UNKNOWN&#34;, error.message) else null" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_creditCheckRequestedToGetCreditScore</bpmn:incoming>
+      <bpmn:outgoing>flow_getCreditScoreToScoreSufficient</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="event_customerUnknown" name="Customer unknown" attachedToRef="serviceTask_getCreditScore">
+      <bpmn:outgoing>flow_customerUnknownToEnd</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="errorEventDefinition_customerUnknown" errorRef="error_customerUnknown" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="endEvent_customerUnknown" name="Customer unknown to the credit check service">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=false" target="solvent" />
+          <zeebe:output source="=&#34;customer unknown to the credit check service&#34;" target="rejectionReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_customerUnknownToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_customerUnknownToEnd" sourceRef="event_customerUnknown" targetRef="endEvent_customerUnknown" />
+    <bpmn:exclusiveGateway id="gateway_scoreSufficient" name="Score sufficient?" default="flow_scoreSufficientNo">
+      <bpmn:incoming>flow_getCreditScoreToScoreSufficient</bpmn:incoming>
+      <bpmn:outgoing>flow_scoreSufficientYes</bpmn:outgoing>
+      <bpmn:outgoing>flow_scoreSufficientNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="endEvent_customerCreditworthy" name="Customer creditworthy">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=true" target="solvent" />
+          <zeebe:output source="=null" target="rejectionReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_reportDecisionToCustomerCreditworthy</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_scoreSufficientYes" name="yes" sourceRef="gateway_scoreSufficient" targetRef="serviceTask_reportDecision">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=creditScore &gt;= 500 + monthlyRate</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="endEvent_customerNotCreditworthy" name="Customer not creditworthy">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=false" target="solvent" />
+          <zeebe:output source="=&#34;credit score too low for the monthly rate&#34;" target="rejectionReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_scoreSufficientNo</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_scoreSufficientNo" name="no" sourceRef="gateway_scoreSufficient" targetRef="endEvent_customerNotCreditworthy" />
+    <bpmn:serviceTask id="serviceTask_reportDecision" name="Report decision" zeebe:modelerTemplate="CreditCheck-ReportDecision" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:input source="=customerId" target="customerId" />
+          <zeebe:input source="APPROVED" target="decision" />
+          <zeebe:input source="=monthlyRate" target="monthlyRate" />
+          <zeebe:input source="20" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+          <zeebe:input source="bearer" target="authentication.type" />
+          <zeebe:input source="=camunda.secrets.CREDIT_CHECK_TOKEN" target="authentication.token" />
+          <zeebe:input source="reportDecision" target="operationId" />
+          <zeebe:input source="=&#34;/decisions&#34;" target="operationPath" />
+          <zeebe:input source="={}" target="headers" />
+          <zeebe:input source="={}" target="queryParameters" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="={customerId:customerId,decision:decision,monthlyRate:monthlyRate}" target="body" />
+          <zeebe:input source="= camunda.secrets.CREDIT_CHECK_BASE_URL + operationPath" target="url" />
+        </zeebe:ioMapping>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT10S" />
+          <zeebe:header key="errorExpression" value="=if error.code = &#34;404&#34; then bpmnError(&#34;CUSTOMER_UNKNOWN&#34;, error.message) else null" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_scoreSufficientYes</bpmn:incoming>
+      <bpmn:outgoing>flow_reportDecisionToCustomerCreditworthy</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="event_customerUnknownAtReport" name="Customer unknown at report" attachedToRef="serviceTask_reportDecision">
+      <bpmn:outgoing>flow_customerUnknownAtReportToDecisionNotReported</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="errorEventDefinition_customerUnknownAtReport" errorRef="error_customerUnknown" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="endEvent_decisionNotReported" name="Decision not reported">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=false" target="solvent" />
+          <zeebe:output source="=&#34;credit decision not reported to the credit check service&#34;" target="rejectionReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_customerUnknownAtReportToDecisionNotReported</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_customerUnknownAtReportToDecisionNotReported" sourceRef="event_customerUnknownAtReport" targetRef="endEvent_decisionNotReported" />
+    <bpmn:sequenceFlow id="flow_reportDecisionToCustomerCreditworthy" sourceRef="serviceTask_reportDecision" targetRef="endEvent_customerCreditworthy" />
+    <bpmn:sequenceFlow id="flow_getCreditScoreToScoreSufficient" sourceRef="serviceTask_getCreditScore" targetRef="gateway_scoreSufficient" />
+    <bpmn:sequenceFlow id="flow_creditCheckRequestedToGetCreditScore" sourceRef="startEvent_creditCheckRequested" targetRef="serviceTask_getCreditScore" />
+  </bpmn:process>
+  <bpmn:error id="error_customerUnknown" name="Customer unknown" errorCode="CUSTOMER_UNKNOWN" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_creditCheck">
+    <bpmndi:BPMNPlane id="BPMNPlane_creditCheck" bpmnElement="creditCheck">
+      <bpmndi:BPMNShape id="BPMNShape_startEvent_creditCheckRequested" bpmnElement="startEvent_creditCheckRequested">
+        <dc:Bounds x="80" y="121" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="61" y="163" width="75" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_getCreditScore" bpmnElement="serviceTask_getCreditScore">
+        <dc:Bounds x="176" y="99" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_event_customerUnknown" bpmnElement="event_customerUnknown">
+        <dc:Bounds x="233" y="161" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="273" y="181" width="68" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_customerUnknown" bpmnElement="endEvent_customerUnknown">
+        <dc:Bounds x="343" y="450" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="320" y="492" width="82" height="70" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_gateway_scoreSufficient" bpmnElement="gateway_scoreSufficient" isMarkerVisible="true">
+        <dc:Bounds x="336" y="114" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="317" y="80" width="89" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_customerCreditworthy" bpmnElement="endEvent_customerCreditworthy">
+        <dc:Bounds x="606" y="121" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="576" y="163" width="96" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_customerNotCreditworthy" bpmnElement="endEvent_customerNotCreditworthy">
+        <dc:Bounds x="478" y="354" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="448" y="396" width="96" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_reportDecision" bpmnElement="serviceTask_reportDecision">
+        <dc:Bounds x="446" y="99" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_event_customerUnknownAtReport" bpmnElement="event_customerUnknownAtReport">
+        <dc:Bounds x="503" y="161" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="431" y="203" width="82" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_decisionNotReported" bpmnElement="endEvent_decisionNotReported">
+        <dc:Bounds x="606" y="258" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="590" y="300" width="68" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_customerUnknownToEnd" bpmnElement="flow_customerUnknownToEnd">
+        <di:waypoint x="251" y="197" />
+        <di:waypoint x="251" y="468" />
+        <di:waypoint x="343" y="468" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_scoreSufficientYes" bpmnElement="flow_scoreSufficientYes">
+        <di:waypoint x="386" y="139" />
+        <di:waypoint x="446" y="139" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="394" y="121" width="33" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_scoreSufficientNo" bpmnElement="flow_scoreSufficientNo">
+        <di:waypoint x="361" y="164" />
+        <di:waypoint x="361" y="372" />
+        <di:waypoint x="478" y="372" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="369" y="354" width="26" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_customerUnknownAtReportToDecisionNotReported" bpmnElement="flow_customerUnknownAtReportToDecisionNotReported">
+        <di:waypoint x="521" y="197" />
+        <di:waypoint x="521" y="276" />
+        <di:waypoint x="606" y="276" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_reportDecisionToCustomerCreditworthy" bpmnElement="flow_reportDecisionToCustomerCreditworthy">
+        <di:waypoint x="546" y="139" />
+        <di:waypoint x="606" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_getCreditScoreToScoreSufficient" bpmnElement="flow_getCreditScoreToScoreSufficient">
+        <di:waypoint x="276" y="139" />
+        <di:waypoint x="336" y="139" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_creditCheckRequestedToGetCreditScore" bpmnElement="flow_creditCheckRequestedToGetCreditScore">
+        <di:waypoint x="116" y="139" />
+        <di:waypoint x="176" y="139" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

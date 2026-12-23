@@ -26,6 +26,7 @@ Most engine material shows how to use an engine. The harder questions come later
 | An AI agent chooses the next step, the engine keeps control | [`cibseven-agentic-orchestration`](recipes/cibseven/agentic-orchestration/README.md) | CIB seven 3.0 | Java |
 | One tasklist for the user tasks of several process applications | [`camunda8-external-tasklist`](recipes/camunda8/external-tasklist/README.md) | Camunda 8.10 | Kotlin |
 | An AI agent chooses the next step, the engine keeps control | [`camunda8-agentic-orchestration`](recipes/camunda8/agentic-orchestration/README.md) | Camunda 8.10 | Java |
+| Lint and test a process against standard systems you only know by their API docs | [`camunda8-process-contracts`](recipes/camunda8/process-contracts/README.md) | Camunda 8.10 | Java |
 
 Looking for an older showcase? They are preserved at the tag [`archive/showcases-2026`](https://github.com/Miragon/process-engine-recipes/tree/archive/showcases-2026).
 

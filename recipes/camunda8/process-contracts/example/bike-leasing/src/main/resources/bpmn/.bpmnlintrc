@@ -1,0 +1,14 @@
+{
+  "extends": [
+    "bpmnlint:recommended",
+    "plugin:@miragon/rules/strict",
+    "plugin:camunda-compat/camunda-cloud-8-10",
+    "plugin:process-contracts/recommended"
+  ],
+  "rules": {
+    "@miragon/rules/worker-topic-naming": "off"
+  },
+  "moddleExtensions": {
+    "zeebe": "zeebe-bpmn-moddle/resources/zeebe.json"
+  }
+}

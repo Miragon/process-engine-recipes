@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: Credit Check Service API
+  description: The API documentation the credit check service publishes. Vendored unchanged; never edit it by hand.
+  version: 2.1.0
+servers:
+  - url: https://api.credit-check.example/v2
+security:
+  - bearerAuth: []
+paths:
+  /scores/{customerId}:
+    get:
+      operationId: getScore
+      summary: Credit score of a customer
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The current score of the customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Score'
+        '404':
+          description: The service does not know the customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /reports/{customerId}:
+    get:
+      operationId: getReport
+      summary: Full credit report of a customer, with every entry the score is based on
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The credit report of the customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '404':
+          description: The service does not know the customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /decisions:
+    post:
+      operationId: reportDecision
+      summary: Reports the credit decision taken for a customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      responses:
+        '201':
+          description: The decision is on record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionReceipt'
+        '404':
+          description: The service does not know the customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Score:
+      type: object
+      required: [customerId, score, rating]
+      properties:
+        customerId:
+          type: string
+        score:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        rating:
+          type: string
+          enum: [A, B, C, D, E]
+        checkedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    Report:
+      type: object
+      required: [customerId, entries]
+      properties:
+        customerId:
+          type: string
+        entries:
+          type: array
+          items:
+            type: object
+            required: [type, amount]
+            properties:
+              type:
+                type: string
+              amount:
+                type: number
+              since:
+                type: string
+                format: date
+      additionalProperties: false
+    Decision:
+      type: object
+      required: [customerId, decision, monthlyRate]
+      properties:
+        customerId:
+          type: string
+        decision:
+          type: string
+          enum: [APPROVED, DECLINED]
+        monthlyRate:
+          type: number
+      additionalProperties: false
+    DecisionReceipt:
+      type: object
+      required: [decisionId]
+      properties:
+        decisionId:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+    Problem:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string

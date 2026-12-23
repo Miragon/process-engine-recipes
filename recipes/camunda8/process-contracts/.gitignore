@@ -1,0 +1,6 @@
+target/
+node_modules/
+node/
+tool/bpmnlint-rules/lib/
+.idea/
+*.iml

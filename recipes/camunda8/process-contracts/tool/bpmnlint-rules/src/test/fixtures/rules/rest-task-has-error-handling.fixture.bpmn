@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_ErrorHandling" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:error id="Error_NotFound" name="NOT_FOUND" errorCode="NOT_FOUND" />
+  <bpmn:process id="Process_ErrorHandling" isExecutable="true">
+    <!-- GOOD: errorExpression maps the documented error response to a BPMN error. -->
+    <bpmn:serviceTask id="Task_WithErrorExpression">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="errorExpression" value="=if error.code = &#34;404&#34; then bpmnError(&#34;NOT_FOUND&#34;, &#34;not found&#34;) else null" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- GOOD: an error boundary event catches the failure. -->
+    <bpmn:serviceTask id="Task_WithErrorBoundary">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Boundary_NotFound" attachedToRef="Task_WithErrorBoundary">
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_NotFound" errorRef="Error_NotFound" />
+    </bpmn:boundaryEvent>
+    <!-- BAD: neither an errorExpression nor an error boundary event. -->
+    <bpmn:serviceTask id="Task_NoErrorHandling">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="errorExpression" value="" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: a timer boundary event is no error handling. -->
+    <bpmn:serviceTask id="Task_TimerOnly">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Boundary_Timer" attachedToRef="Task_TimerOnly">
+      <bpmn:timerEventDefinition id="TimerEventDefinition_1">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">PT1H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <!-- Not a REST task: ignored. -->
+    <bpmn:serviceTask id="Task_Worker">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="my-worker" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+  </bpmn:process>
+</bpmn:definitions>
