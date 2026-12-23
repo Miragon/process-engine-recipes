@@ -57,7 +57,7 @@ jobs:
           if [ -f gradlew ]; then echo "BUILD_TOOL=gradle"; else echo "BUILD_TOOL=maven"; fi >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: scripts/bpmnlint/package-lock.json
       - name: Lint BPMN models
