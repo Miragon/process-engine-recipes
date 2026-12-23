@@ -15,6 +15,8 @@ The layering follows process-engine-blueprints:
 | `application/port/outbound` | `EventBus` |
 | `adapter/outbound/eventbus` | `SpringCloudStreamEventBus`, sends through Spring Cloud Stream's `StreamBridge` |
 
+`ArchitectureTest` fails the build when production code outside `adapter/inbound/cibseven/history` uses an engine `impl` class.
+
 The handler is created by the plugin and is not a Spring bean. The CIB seven Spring Boot starter registers a single `HistoryEventHandler` bean on its own; a bean that the plugin also registers receives every event twice.
 
 `ProcessEventsProcessTest` runs the embedded engine with Spring Cloud Stream's test binder (`TestChannelBinderConfiguration`) and reads the destination `process-events` through `OutputDestination`. Keep its three scenarios: all process events in order, the default history still written, nothing published when the transaction rolls back. The model has save points (`asyncBefore` on `startEvent_leasingRequestReceived` and `serviceTask_orderBike`, `asyncAfter` on `userTask_approveApplication`), so the test disables the job executor and executes the jobs itself. A failing delegate rolls back only its own job, so the rollback scenario completes `userTask_approveApplication` inside a Spring transaction that then fails.

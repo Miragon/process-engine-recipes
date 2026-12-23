@@ -21,6 +21,7 @@
         <cibseven.version>3.0.0</cibseven.version>
         <spring-cloud.version>2026.0.0</spring-cloud.version>
         <bpmn-to-code.version>7.2.1</bpmn-to-code.version>
+        <archunit.version>1.5.1</archunit.version>
     </properties>
 
     <dependencyManagement>
@@ -78,6 +79,12 @@
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-stream-test-binder</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
