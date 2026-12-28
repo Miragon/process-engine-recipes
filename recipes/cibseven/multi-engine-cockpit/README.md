@@ -27,7 +27,7 @@ Browser ──► webclient :8080/webapp
                  └──► logistics-service  :8080/engine-rest   welcome-package
 ```
 
-The three services come from the MiraVelo domain and contain no business logic: each one is a Spring Boot 4 application with `cibseven-bpm-spring-boot-starter-rest-4` (CIB seven ships its Spring Boot 4 starters with a `-4` suffix), an in-memory H2 database and a single process (start → user task → end). The open user task keeps instances visible in the cockpit.
+The three services come from the MiraVelo domain and contain no business logic: each one is a Spring Boot 4 application with `cibseven-bpm-spring-boot-starter-rest`, an in-memory H2 database and a single process (start → user task → end). The open user task keeps instances visible in the cockpit.
 
 The web client runs in its own container (`cibseven/cibseven:run-3.0.0`, CIB seven Run on Spring Boot 4, started with `--webapps` only). It calls the engines **server-side**, so the services do not need CORS and only the web client has to be reachable from the browser. The services publish no ports at all.
 
