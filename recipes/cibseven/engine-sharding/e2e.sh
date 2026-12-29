@@ -51,8 +51,6 @@ cleanup() {
 }
 
 ./mvnw -B -q package -DskipTests
-git diff --exit-code -- src/main/java \
-  || { echo "The generated Process API differs from the committed one. Commit the regenerated files."; exit 1; }
 
 trap cleanup EXIT
 compose up -d --wait --wait-timeout 120

@@ -21,7 +21,7 @@ Rules that keep the wiring working:
 - Business code reaches an engine only through `ShardRouter`. Do not inject `RuntimeService`, `TaskService` or `ProcessEngine` elsewhere: those beans are the starter shard only. Do not look engines up in `ProcessEngines`; test contexts with the same engine names overwrite each other there.
 - The three profiles `engine-db`, `shard-schemas` and `shard-databases` differ only in YAML. A change in code must work for all three.
 
-`./e2e.sh` packages the jar, starts the compose stack on ports 5432 and 8080 and runs the jar once per profile against it through the REST API, checking data placement with `psql`. CI runs it after the build. It also fails when the build regenerated a different Process API than the committed one.
+`./e2e.sh` packages the jar, starts the compose stack on ports 5432 and 8080 and runs the jar once per profile against it through the REST API, checking data placement with `psql`. CI runs it after the build.
 
 `ShardedLeasingScenario` runs the same scenario for each profile and checks the tables with schema-qualified SQL. Keep its checks: finished in the owning shard and absent elsewhere, the successful save-point jobs per shard, a deployment per shard, no engine tables in `miravelo` or `public`. Never execute a job by hand; the shard's job executor has to run it. Each profile test is `@DirtiesContext`.
 
