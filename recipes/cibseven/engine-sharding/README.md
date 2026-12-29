@@ -217,7 +217,7 @@ All profiles share the business database `miravelo`. After switching profiles, a
 
 Unit tests without an engine cover the router, the adapter, the delegate and the use case services. With the image already pulled, the build takes about 15 seconds.
 
-[`./e2e.sh`](e2e.sh) checks what the build does not: it packages the jar, starts [`stack/docker-compose.yml`](stack/docker-compose.yml) and runs the jar once per profile with its real configuration. For every region it drives one application through the REST API and checks with `psql` that the instance is finished in its shard and absent from the others. It also expects `409` for a repeated delivery, `404` for an unknown application and `400` for a missing region, and it fails if the build changed the committed Process API. CI runs both the build and `./e2e.sh` on every change to the recipe, so a Dependabot update only merges when all three profiles still work.
+[`./e2e.sh`](e2e.sh) checks what the build does not: it packages the jar, starts [`stack/docker-compose.yml`](stack/docker-compose.yml) and runs the jar once per profile with its real configuration. For every region it drives one application through the REST API and checks with `psql` that the instance is finished in its shard and absent from the others. It also expects `409` for a repeated delivery, `404` for an unknown application and `400` for a missing region. CI runs both the build and `./e2e.sh` on every change to the recipe, so a Dependabot update only merges when all three profiles still work.
 
 ## Take it home
 
