@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_ChildUnsigned"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <!-- Child process without signature: callers are not checked (process-declares-signature reports the child). -->
+  <bpmn:process id="Process_ChildUnsigned" name="Unsigned child" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Unsigned">
+      <bpmn:outgoing>Flow_Unsigned</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_Unsigned" sourceRef="StartEvent_Unsigned" targetRef="EndEvent_Unsigned" />
+    <bpmn:endEvent id="EndEvent_Unsigned">
+      <bpmn:incoming>Flow_Unsigned</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+</bpmn:definitions>

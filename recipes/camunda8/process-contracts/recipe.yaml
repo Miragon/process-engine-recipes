@@ -1,0 +1,6 @@
+name: camunda8-process-contracts
+problem: Check every seam of a Camunda 8 process model before deployment when the process orchestrates standard systems that you only know by their OpenAPI docs, your own job workers and processes that call each other, with element templates generated from the specs and the worker code, process signatures, lint rules and process tests against spec-validated stubs.
+engine: Camunda 8.10
+language: Java
+java: "21"
+build: ./mvnw -B verify && git add --intent-to-add example/bike-leasing/src/main/resources/bpmn example/bike-leasing/src/main/java/io/miragon/miravelo/leasing/process && git diff --exit-code -- example/bike-leasing/src/main/resources/bpmn example/bike-leasing/src/main/java/io/miragon/miravelo/leasing/process

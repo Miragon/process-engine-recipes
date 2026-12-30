@@ -1,0 +1,60 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "name": "Test connector",
+  "id": "Test-Worker",
+  "version": 2,
+  "appliesTo": [
+    "bpmn:Task"
+  ],
+  "elementType": {
+    "value": "bpmn:ServiceTask"
+  },
+  "properties": [
+    {
+      "type": "Hidden",
+      "value": "miravelo:test:1",
+      "binding": {
+        "type": "zeebe:taskDefinition",
+        "property": "type"
+      }
+    },
+    {
+      "id": "operation",
+      "type": "Hidden",
+      "value": "doIt",
+      "binding": {
+        "type": "zeebe:taskHeader",
+        "key": "operation"
+      }
+    },
+    {
+      "id": "version",
+      "type": "Hidden",
+      "value": "2",
+      "binding": {
+        "type": "zeebe:taskHeader",
+        "key": "elementTemplateVersion"
+      }
+    },
+    {
+      "id": "doIt:bikeId",
+      "label": "Bike id",
+      "type": "String",
+      "feel": "required",
+      "binding": {
+        "type": "zeebe:input",
+        "name": "bikeId"
+      }
+    },
+    {
+      "id": "doIt:comment",
+      "label": "Comment",
+      "type": "String",
+      "optional": true,
+      "binding": {
+        "type": "zeebe:input",
+        "name": "comment"
+      }
+    }
+  ]
+}

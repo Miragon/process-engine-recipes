@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_Unknown" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_Unknown" isExecutable="true">
+    <bpmn:serviceTask id="serviceTask_unknown" name="Unknown" zeebe:modelerTemplate="Fixture-DoesNotExist" zeebe:modelerTemplateVersion="1" />
+  </bpmn:process>
+</bpmn:definitions>

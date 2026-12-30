@@ -1,0 +1,21 @@
+{
+  "name": "element-template-sync",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Applies the generated Camunda 8 element templates to the BPMN files that reference them, using bpmn-moddle (the same model and serializer as the modeler). TypeScript, executed through Node type stripping.",
+  "scripts": {
+    "sync": "node src/main/main.ts",
+    "check": "node src/main/main.ts --check",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit && node --test 'src/test/**/*.test.ts'"
+  },
+  "dependencies": {
+    "bpmn-moddle": "10.4.0",
+    "zeebe-bpmn-moddle": "2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.6",
+    "typescript": "7.0.2"
+  }
+}

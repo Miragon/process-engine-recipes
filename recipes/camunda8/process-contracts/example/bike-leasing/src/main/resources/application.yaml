@@ -1,0 +1,10 @@
+spring:
+  main:
+    # The application serves nothing: it runs the job workers. Camunda runs the REST tasks with its connectors.
+    web-application-type: none
+
+camunda:
+  client:
+    mode: self-managed
+    rest-address: ${CAMUNDA_REST_ADDRESS:http://localhost:8080}
+    grpc-address: ${CAMUNDA_GRPC_ADDRESS:http://localhost:26500}

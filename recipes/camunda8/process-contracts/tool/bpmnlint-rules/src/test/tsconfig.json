@@ -1,0 +1,17 @@
+{
+  "//": "Separate config for the tests: ESM (import.meta) plus Node types, type check only (noEmit). Node runs the .ts files as ESM through type stripping and needs the .ts extension on relative imports (allowImportingTsExtensions); module=esnext mirrors that for tsc (lib stays CommonJS, hence separate from ../../tsconfig.json).",
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "types": [
+      "node"
+    ],
+    "rootDir": "../..",
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "**/*.ts"
+  ]
+}

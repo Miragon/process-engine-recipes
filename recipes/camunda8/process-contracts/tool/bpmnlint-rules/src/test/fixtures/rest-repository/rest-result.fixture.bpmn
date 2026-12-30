@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_RestResult"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_RestResult" isExecutable="true">
+    <!-- GOOD: fields, nested address, filter + projection + index, free-form object, error detail. -->
+    <bpmn:serviceTask id="Task_Good" zeebe:modelerTemplate="Test-GetThing">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ name: response.body.name, city: response.body.address.city + response.body.address.addition, first: response.body.items[title = &#34;x&#34;].id[1], ids: response.body.items[1].id, any: response.body.meta.whatever.deep, status: response.status }" />
+          <zeebe:header key="errorExpression" value="=if is defined(error.code) then bpmnError(&#34;E&#34;, error.variables.response.body.detail) else null" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: typo in the field name. -->
+    <bpmn:serviceTask id="Task_Typo" zeebe:modelerTemplate="Test-GetThing">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ name: response.body.nmae }" />
+          <zeebe:header key="errorExpression" value="" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: field access on a scalar and list access on an object. -->
+    <bpmn:serviceTask id="Task_WrongShape" zeebe:modelerTemplate="Test-GetThing">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ a: response.body.name.first, b: response.body.address[1] }" />
+          <zeebe:header key="errorExpression" value="" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: unknown field in the error body and unknown field of the connector response object. -->
+    <bpmn:serviceTask id="Task_ErrorTypo" zeebe:modelerTemplate="Test-GetThing">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ x: response.payload }" />
+          <zeebe:header key="errorExpression" value="=error.variables.response.body.detai" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: body access for an operation without response body; the error body without schema is not checked. -->
+    <bpmn:serviceTask id="Task_NoContent" zeebe:modelerTemplate="Test-NoContent">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ x: response.body.anything }" />
+          <zeebe:header key="errorExpression" value="=error.variables.response.body.detail" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: the applied template does not exist. -->
+    <bpmn:serviceTask id="Task_UnknownTemplate" zeebe:modelerTemplate="Test-DoesNotExist">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ x: response.body.name }" />
+          <zeebe:header key="errorExpression" value="" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: REST task without an element template. -->
+    <bpmn:serviceTask id="Task_NoTemplate">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ x: response.body.whatever }" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: the applied template carries no response contract. -->
+    <bpmn:serviceTask id="Task_NoContract" zeebe:modelerTemplate="Test-Template">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ x: response.body.name }" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- GOOD: two success schemas, each path is carried by one of them. -->
+    <bpmn:serviceTask id="Task_Either" zeebe:modelerTemplate="Test-ArchiveThing">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ job: response.body.jobId, done: response.body.done }" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: no success schema carries the path; the message names the fields of the first schema. -->
+    <bpmn:serviceTask id="Task_EitherTypo" zeebe:modelerTemplate="Test-ArchiveThing">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ job: response.body.jobid }" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: the template carries a malformed response contract. -->
+    <bpmn:serviceTask id="Task_MalformedContract" zeebe:modelerTemplate="Test-Malformed">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ x: response.body.name }" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <!-- BAD: two template files define the same id. -->
+    <bpmn:serviceTask id="Task_DuplicateTemplate" zeebe:modelerTemplate="Test-Duplicate">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ x: response.body.name }" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+  </bpmn:process>
+</bpmn:definitions>

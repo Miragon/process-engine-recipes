@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_Reads"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:message id="Message_Good" name="msg-good">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=bikeId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_Bad" name="msg-bad">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=unknownCorrelation" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+
+  <bpmn:process id="Process_Reads" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_Reads">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=bikeModel" target="bikeModel" />
+          <zeebe:output source="=items" target="items" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="StartEvent_Reads" targetRef="Task_Connector" />
+
+    <!-- GOOD: reads inputs, its own local inputs and response/error in headers; writes through resultExpression. -->
+    <bpmn:serviceTask id="Task_Connector">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=&#34;/bike/&#34; + string(bikeId)" target="operationPath" />
+          <zeebe:input source="=baseUrl + operationPath" target="url" />
+          <zeebe:input source="=&#34;https://example&#34;" target="baseUrl" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ status: response.body.status, payload: response.body }" />
+          <zeebe:header key="errorExpression" value="=if error.code = &#34;500&#34; then bpmnError(&#34;E&#34;, error.message) else null" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_Connector" targetRef="Task_ReadsUnknown" />
+
+    <!-- BAD: reads missingVar. -->
+    <bpmn:serviceTask id="Task_ReadsUnknown">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=missingVar + status" target="x" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ReadsUnknown" targetRef="Task_Templated" />
+
+    <!-- GOOD: optionalField is a template input without binding (left empty) -> null, no finding. -->
+    <bpmn:serviceTask id="Task_Templated" zeebe:modelerTemplate="Test-Template" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeModel" target="requiredField" />
+          <zeebe:input source="={ a: requiredField, b: optionalField }" target="body" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_Templated" targetRef="UserTask_Form" />
+
+    <!-- Form fields are written (groups as their path) ...
+         BAD: the form reads unknownReadonly and missingTemplateVar, which exist nowhere. -->
+    <bpmn:userTask id="UserTask_Form">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="Form_Test" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:userTask>
+    <!-- ... and may be read afterwards. -->
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="UserTask_Form" targetRef="ScriptTask_Compute">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=customerAnswer = "yes" and details.confirmed</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- GOOD: the script writes computed and reads inputs. -->
+    <bpmn:scriptTask id="ScriptTask_Compute">
+      <bpmn:extensionElements>
+        <zeebe:script expression="=count(items) + string length(bikeModel)" resultVariable="computed" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="ScriptTask_Compute" targetRef="Task_MultiInstance" />
+
+    <!-- GOOD: multi-instance reads items, item and loopCounter; writes results. -->
+    <bpmn:serviceTask id="Task_MultiInstance">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=item.id + loopCounter + computed" target="itemId" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+      <bpmn:multiInstanceLoopCharacteristics>
+        <bpmn:extensionElements>
+          <zeebe:loopCharacteristics inputCollection="=items" inputElement="item" outputCollection="results" outputElement="=itemId" />
+        </bpmn:extensionElements>
+      </bpmn:multiInstanceLoopCharacteristics>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_MultiInstance" targetRef="ReceiveTask_Good" />
+
+    <!-- GOOD: the correlation key reads a declared input. -->
+    <bpmn:receiveTask id="ReceiveTask_Good" messageRef="Message_Good">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="ReceiveTask_Good" targetRef="ReceiveTask_Bad" />
+
+    <!-- BAD: the correlation key reads an unknown variable. -->
+    <bpmn:receiveTask id="ReceiveTask_Bad" messageRef="Message_Bad">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="ReceiveTask_Bad" targetRef="Timer_Bad" />
+
+    <!-- BAD: "=P1D" reads the variable P1D instead of a static duration. -->
+    <bpmn:intermediateCatchEvent id="Timer_Bad">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_Bad">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">=P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Timer_Bad" targetRef="Gateway_Condition" />
+    <bpmn:exclusiveGateway id="Gateway_Condition" default="Flow_11">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+      <bpmn:outgoing>Flow_BadCondition</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Gateway_Condition" targetRef="EndEvent_Reads" />
+    <!-- BAD: the condition reads a misspelled variable. -->
+    <bpmn:sequenceFlow id="Flow_BadCondition" sourceRef="Gateway_Condition" targetRef="EndEvent_Reads">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=is defined(payloadd) and payload != null</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="EndEvent_Reads">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=results" target="results" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:incoming>Flow_BadCondition</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+</bpmn:definitions>

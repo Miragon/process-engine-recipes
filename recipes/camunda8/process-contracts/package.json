@@ -1,0 +1,27 @@
+{
+  "name": "camunda8-process-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Node part of the recipe: the lint plugin bpmnlint-plugin-process-contracts and the element-template-sync that applies the generated templates to the models",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "tool/bpmnlint-rules",
+    "tool/element-template-sync"
+  ],
+  "scripts": {
+    "build": "tsc -p tool/bpmnlint-rules",
+    "test": "tsc -p tool/bpmnlint-rules && tsc -p tool/bpmnlint-rules/src/test/tsconfig.json && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'tool/bpmnlint-rules/src/test/**/*.test.ts' && tsc -p tool/element-template-sync && node --test 'tool/element-template-sync/src/test/**/*.test.ts'",
+    "test:rules": "tsc -p tool/bpmnlint-rules && tsc -p tool/bpmnlint-rules/src/test/tsconfig.json && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'tool/bpmnlint-rules/src/test/**/*.test.ts'",
+    "test:sync": "tsc -p tool/element-template-sync && node --test 'tool/element-template-sync/src/test/**/*.test.ts'",
+    "lint": "tsc -p tool/bpmnlint-rules && bpmnlint --max-warnings=0 --config example/bike-leasing/src/main/resources/bpmn/.bpmnlintrc \"example/bike-leasing/src/main/resources/bpmn/**/*.bpmn\"",
+    "templates:apply": "node tool/element-template-sync/src/main/main.ts example/bike-leasing/src/main/resources/bpmn",
+    "templates:check": "node tool/element-template-sync/src/main/main.ts example/bike-leasing/src/main/resources/bpmn --check"
+  },
+  "devDependencies": {
+    "@miragon/bpmnlint-plugin-rules": "0.26.0",
+    "bpmnlint": "12.2.0",
+    "zeebe-bpmn-moddle": "2.0.0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+  "id": "Fixture-Task",
+  "name": "Fixture-Task",
+  "version": 3,
+  "appliesTo": ["bpmn:Task"],
+  "elementType": { "value": "bpmn:ServiceTask" },
+  "properties": [
+    { "type": "Hidden", "value": "io.camunda:http-json:1", "binding": { "type": "zeebe:taskDefinition", "property": "type" } },
+    { "type": "Hidden", "value": "=baseUrl + \"/things\"", "binding": { "type": "zeebe:input", "name": "url" } },
+    { "type": "Hidden", "value": "PT10S", "binding": { "type": "zeebe:taskHeader", "key": "retryBackoff" } },
+    { "id": "errorExpression", "type": "Text", "value": "=if error.code = \"404\" then bpmnError(\"THING_UNKNOWN\", error.message) else null", "binding": { "type": "zeebe:taskHeader", "key": "errorExpression" } },
+    { "id": "baseUrl", "type": "String", "value": "https://example.org", "binding": { "type": "zeebe:input", "name": "baseUrl" } }
+  ]
+}

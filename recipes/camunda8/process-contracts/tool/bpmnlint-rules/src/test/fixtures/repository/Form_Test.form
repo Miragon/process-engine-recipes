@@ -1,0 +1,16 @@
+{
+  "id": "Form_Test",
+  "type": "default",
+  "components": [
+    { "type": "text", "text": "Bike {{ bikeModel }} for {{ missingTemplateVar }}" },
+    { "type": "textfield", "key": "bikeId", "label": "Bike id", "readonly": "on" },
+    { "type": "textfield", "key": "unknownReadonly", "label": "Displays an unknown variable", "readonly": true },
+    { "type": "textfield", "key": "customerAnswer", "label": "Answer",
+      "conditional": { "hide": "=cancel = true or count(items) = 0" } },
+    { "type": "checkbox", "key": "cancel", "label": "Cancel" },
+    {
+      "type": "group", "path": "details",
+      "components": [ { "type": "checkbox", "key": "confirmed", "label": "Confirmed" } ]
+    }
+  ]
+}

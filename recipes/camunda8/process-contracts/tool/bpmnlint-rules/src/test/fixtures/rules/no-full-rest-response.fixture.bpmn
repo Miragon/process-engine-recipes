@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_FullResponse" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_FullResponse" isExecutable="true">
+    <bpmn:startEvent id="Start">
+      <bpmn:outgoing>F0</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- BAD: the result variable stores the whole response. -->
+    <bpmn:serviceTask id="Task_BadResultVariable" name="Bad: whole response in a variable">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultVariable" value="responseData" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F0</bpmn:incoming>
+      <bpmn:outgoing>F1</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- BAD: the whole body. -->
+    <bpmn:serviceTask id="Task_BadResultExpression" name="Bad: whole body">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="=response.body" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F1</bpmn:incoming>
+      <bpmn:outgoing>F2</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- BAD: a key bound to the whole body. -->
+    <bpmn:serviceTask id="Task_BadContextBinding" name="Bad: key = whole body">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ data: response.body }" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F2</bpmn:incoming>
+      <bpmn:outgoing>F3</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <!-- GOOD: fields mapped. -->
+    <bpmn:serviceTask id="Task_Good" name="Good: fields mapped">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:taskHeaders>
+          <zeebe:header key="resultExpression" value="={ status: response.body.status, id: response.body.id }" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>F3</bpmn:incoming>
+      <bpmn:outgoing>F4</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="End">
+      <bpmn:incoming>F4</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="F0" sourceRef="Start" targetRef="Task_BadResultVariable" />
+    <bpmn:sequenceFlow id="F1" sourceRef="Task_BadResultVariable" targetRef="Task_BadResultExpression" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Task_BadResultExpression" targetRef="Task_BadContextBinding" />
+    <bpmn:sequenceFlow id="F3" sourceRef="Task_BadContextBinding" targetRef="Task_Good" />
+    <bpmn:sequenceFlow id="F4" sourceRef="Task_Good" targetRef="End" />
+  </bpmn:process>
+</bpmn:definitions>

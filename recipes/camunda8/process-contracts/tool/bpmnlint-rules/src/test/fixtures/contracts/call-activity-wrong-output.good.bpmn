@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  id="Definitions_CallActivity"
+                  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_CallActivity" isExecutable="true">
+    <bpmn:startEvent id="startEvent_orderToBePlaced">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=bikeModel" target="bikeModel" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="startEvent_orderToBePlaced" targetRef="callActivity_reserveBike" />
+    <bpmn:callActivity id="callActivity_reserveBike" name="Reserve bike">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="Process_ReserveBike" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:input source="=bikeModel" target="bikeModel" />
+          <zeebe:output source="=reservationStatus" target="reservationStatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_1</bpmn:incoming>
+      <bpmn:outgoing>flow_2</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="callActivity_reserveBike" targetRef="endEvent_orderPlaced" />
+    <bpmn:endEvent id="endEvent_orderPlaced">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=reservationStatus" target="reservationStatus" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_2</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+</bpmn:definitions>

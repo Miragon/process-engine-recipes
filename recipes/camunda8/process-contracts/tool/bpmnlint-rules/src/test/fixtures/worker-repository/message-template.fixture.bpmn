@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_message" targetNamespace="http://test" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+  <bpmn:process id="Process_MessageTemplate" isExecutable="true">
+    <bpmn:intermediateCatchEvent id="Event_Good" zeebe:modelerTemplate="Test-Message" zeebe:modelerTemplateVersion="1">
+      <bpmn:messageEventDefinition id="Med_Good" messageRef="Message_Good" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Event_WrongName" zeebe:modelerTemplate="Test-Message" zeebe:modelerTemplateVersion="1">
+      <bpmn:messageEventDefinition id="Med_WrongName" messageRef="Message_WrongName" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Event_NoCorrelationKey" zeebe:modelerTemplate="Test-Message" zeebe:modelerTemplateVersion="1">
+      <bpmn:messageEventDefinition id="Med_NoKey" messageRef="Message_NoKey" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="Event_WrongElementType" zeebe:modelerTemplate="Test-Message" zeebe:modelerTemplateVersion="1">
+      <bpmn:messageEventDefinition id="Med_WrongType" messageRef="Message_Good" />
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="Event_NoMessage" zeebe:modelerTemplate="Test-Message" zeebe:modelerTemplateVersion="1">
+      <bpmn:timerEventDefinition id="Ted_NoMessage" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Event_PlainWithoutTemplate">
+      <bpmn:messageEventDefinition id="Med_Plain" messageRef="Message_Good" />
+    </bpmn:intermediateCatchEvent>
+  </bpmn:process>
+  <bpmn:message id="Message_Good" name="test.somethingHappened">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=orderId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_WrongName" name="test.otherThing">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=orderId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_NoKey" name="test.somethingHappened" />
+</bpmn:definitions>

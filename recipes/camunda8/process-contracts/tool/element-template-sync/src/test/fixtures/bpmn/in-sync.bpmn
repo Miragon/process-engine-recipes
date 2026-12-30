@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_InSync" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_InSync" isExecutable="true">
+    <bpmn:serviceTask id="serviceTask_synced" name="Synced" zeebe:modelerTemplate="Fixture-Task" zeebe:modelerTemplateVersion="3">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="https://example.org" target="baseUrl" />
+          <zeebe:input source="=baseUrl + &#34;/things&#34;" target="url" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="retryBackoff" value="PT10S" />
+          <zeebe:header key="errorExpression" value="=if error.code = &#34;409&#34; then bpmnError(&#34;THING_TAKEN&#34;, error.message) else null" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="serviceTask_untemplated" name="No template" />
+  </bpmn:process>
+</bpmn:definitions>

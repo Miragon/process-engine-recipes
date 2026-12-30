@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="definitions_bikeLeasing" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:process id="bikeLeasing" name="Bike leasing" isExecutable="true">
+    <bpmn:startEvent id="startEvent_leasingRequested" name="Leasing requested">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=applicationId" target="applicationId" />
+          <zeebe:output source="=customerId" target="customerId" />
+          <zeebe:output source="=bikeId" target="bikeId" />
+          <zeebe:output source="=monthlyRate" target="monthlyRate" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>flow_leasingRequestedToValidateApplication</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="serviceTask_validateApplication" name="Validate application" zeebe:modelerTemplate="io.miragon.miravelo.ValidateApplication" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo.validateApplication" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=applicationId" target="applicationId" />
+          <zeebe:input source="=customerId" target="customerId" />
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:input source="=monthlyRate" target="monthlyRate" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_leasingRequestedToValidateApplication</bpmn:incoming>
+      <bpmn:outgoing>flow_validateApplicationToCheckCredit</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:callActivity id="callActivity_checkCredit" name="Check credit">
+      <bpmn:extensionElements>
+        <zeebe:calledElement processId="creditCheck" propagateAllChildVariables="false" propagateAllParentVariables="false" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=customerId" target="customerId" />
+          <zeebe:input source="=monthlyRate" target="monthlyRate" />
+          <zeebe:output source="=solvent" target="solvent" />
+          <zeebe:output source="=rejectionReason" target="rejectionReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_validateApplicationToCheckCredit</bpmn:incoming>
+      <bpmn:outgoing>flow_checkCreditToCustomerSolvent</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:exclusiveGateway id="gateway_customerSolvent" name="Customer solvent?" default="flow_customerSolventNo">
+      <bpmn:incoming>flow_checkCreditToCustomerSolvent</bpmn:incoming>
+      <bpmn:outgoing>flow_customerSolventYes</bpmn:outgoing>
+      <bpmn:outgoing>flow_customerSolventNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="serviceTask_sendContract" name="Send contract" zeebe:modelerTemplate="io.miragon.miravelo.SendContract" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo.sendContract" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=applicationId" target="applicationId" />
+          <zeebe:input source="=customerId" target="customerId" />
+          <zeebe:input source="=bikeId" target="bikeId" />
+          <zeebe:input source="=monthlyRate" target="monthlyRate" />
+          <zeebe:output source="=contractId" target="contractId" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_customerSolventYes</bpmn:incoming>
+      <bpmn:outgoing>flow_sendContractToLeasingContracted</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="endEvent_leasingContracted" name="Leasing contracted">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=contractId" target="contractId" />
+          <zeebe:output source="=null" target="rejectionReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_sendContractToLeasingContracted</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_sendContractToLeasingContracted" sourceRef="serviceTask_sendContract" targetRef="endEvent_leasingContracted" />
+    <bpmn:sequenceFlow id="flow_customerSolventYes" name="yes" sourceRef="gateway_customerSolvent" targetRef="serviceTask_sendContract">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=solvent</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sendTask id="sendTask_sendRejection" name="Send rejection" zeebe:modelerTemplate="io.miragon.miravelo.SendRejection" zeebe:modelerTemplateVersion="1">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="miravelo.sendRejection" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=applicationId" target="applicationId" />
+          <zeebe:input source="=rejectionReason" target="rejectionReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_customerSolventNo</bpmn:incoming>
+      <bpmn:outgoing>flow_sendRejectionToApplicationRejected</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="endEvent_applicationRejected" name="Application rejected">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=null" target="contractId" />
+          <zeebe:output source="=rejectionReason" target="rejectionReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>flow_sendRejectionToApplicationRejected</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_sendRejectionToApplicationRejected" sourceRef="sendTask_sendRejection" targetRef="endEvent_applicationRejected" />
+    <bpmn:sequenceFlow id="flow_customerSolventNo" name="no" sourceRef="gateway_customerSolvent" targetRef="sendTask_sendRejection" />
+    <bpmn:sequenceFlow id="flow_checkCreditToCustomerSolvent" sourceRef="callActivity_checkCredit" targetRef="gateway_customerSolvent" />
+    <bpmn:sequenceFlow id="flow_validateApplicationToCheckCredit" sourceRef="serviceTask_validateApplication" targetRef="callActivity_checkCredit" />
+    <bpmn:sequenceFlow id="flow_leasingRequestedToValidateApplication" sourceRef="startEvent_leasingRequested" targetRef="serviceTask_validateApplication" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_bikeLeasing">
+    <bpmndi:BPMNPlane id="BPMNPlane_bikeLeasing" bpmnElement="bikeLeasing">
+      <bpmndi:BPMNShape id="BPMNShape_startEvent_leasingRequested" bpmnElement="startEvent_leasingRequested">
+        <dc:Bounds x="80" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="61" y="144" width="75" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_validateApplication" bpmnElement="serviceTask_validateApplication">
+        <dc:Bounds x="176" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_callActivity_checkCredit" bpmnElement="callActivity_checkCredit">
+        <dc:Bounds x="336" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_gateway_customerSolvent" bpmnElement="gateway_customerSolvent" isMarkerVisible="true">
+        <dc:Bounds x="496" y="95" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="487" y="61" width="68" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_sendContract" bpmnElement="serviceTask_sendContract">
+        <dc:Bounds x="606" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_leasingContracted" bpmnElement="endEvent_leasingContracted">
+        <dc:Bounds x="766" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="743" y="144" width="82" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_sendTask_sendRejection" bpmnElement="sendTask_sendRejection">
+        <dc:Bounds x="606" y="220" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_applicationRejected" bpmnElement="endEvent_applicationRejected">
+        <dc:Bounds x="766" y="242" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="740" y="284" width="89" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_sendContractToLeasingContracted" bpmnElement="flow_sendContractToLeasingContracted">
+        <di:waypoint x="706" y="120" />
+        <di:waypoint x="766" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_customerSolventYes" bpmnElement="flow_customerSolventYes">
+        <di:waypoint x="546" y="120" />
+        <di:waypoint x="606" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="554" y="102" width="33" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_sendRejectionToApplicationRejected" bpmnElement="flow_sendRejectionToApplicationRejected">
+        <di:waypoint x="706" y="260" />
+        <di:waypoint x="766" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_customerSolventNo" bpmnElement="flow_customerSolventNo">
+        <di:waypoint x="521" y="145" />
+        <di:waypoint x="521" y="260" />
+        <di:waypoint x="606" y="260" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="529" y="242" width="26" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_checkCreditToCustomerSolvent" bpmnElement="flow_checkCreditToCustomerSolvent">
+        <di:waypoint x="436" y="120" />
+        <di:waypoint x="496" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_validateApplicationToCheckCredit" bpmnElement="flow_validateApplicationToCheckCredit">
+        <di:waypoint x="276" y="120" />
+        <di:waypoint x="336" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_leasingRequestedToValidateApplication" bpmnElement="flow_leasingRequestedToValidateApplication">
+        <di:waypoint x="116" y="120" />
+        <di:waypoint x="176" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

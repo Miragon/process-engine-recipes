@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.miragon.miravelo</groupId>
+    <artifactId>process-contracts</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>camunda8-process-contracts</name>
+    <description>Contracts at every seam of a Camunda 8 process: element templates from OpenAPI specs and from job
+        worker annotations, process signatures, and the lint rules and process tests that check them</description>
+
+    <!-- The tools first: the bike leasing application builds with the generators the same reactor just produced. -->
+    <modules>
+        <module>tool/openapi-template-generator</module>
+        <module>tool/worker-template-generator</module>
+        <module>example/bike-leasing</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- The Connector SDK: the OpenAPI generator and the template DSL of the generators. Keep it on the 8.10
+             line of camunda.version in example/bike-leasing, whose process tests run the connectors image of the
+             same version. -->
+        <camunda-connectors.version>8.10.11</camunda-connectors.version>
+        <!-- Converts Swagger 2.0 specs to OpenAPI 3 while parsing; not transitive in the connector SDK. -->
+        <swagger-parser.version>2.1.49</swagger-parser.version>
+        <!-- The Jackson line of the connector SDK: its FEEL engine's Scala module accepts only this minor version. -->
+        <jackson.version>2.22.1</jackson.version>
+        <junit.version>6.0.3</junit.version>
+        <assertj.version>3.27.7</assertj.version>
+        <slf4j.version>2.0.19</slf4j.version>
+
+        <!-- The Maven APIs the worker template plugin is written against; provided, so they bind the build. -->
+        <maven.version>3.9.9</maven.version>
+        <maven-plugin-tools.version>3.15.1</maven-plugin-tools.version>
+        <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.assertj</groupId>
+                <artifactId>assertj-core</artifactId>
+                <version>${assertj.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.camunda.connector</groupId>
+                <artifactId>openapi-parser</artifactId>
+                <version>${camunda-connectors.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.camunda.connector</groupId>
+                <artifactId>element-template-generator-core</artifactId>
+                <version>${camunda-connectors.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.parser.v3</groupId>
+                <artifactId>swagger-parser-v2-converter</artifactId>
+                <version>${swagger-parser.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>${slf4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-simple</artifactId>
+                <version>${slf4j.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <parameters>true</parameters>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-plugin-plugin</artifactId>
+                    <version>${maven-plugin-tools.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>
