@@ -509,3 +509,23 @@ updates:
       cibseven-agentic-orchestration-maven-security:
         applies-to: security-updates
         patterns: ['*']
+
+  - package-ecosystem: 'gradle'
+    directory: '/recipes/cibseven/long-running-external-tasks'
+    schedule:
+      interval: 'monthly'
+    labels:
+      - 'dependencies'
+    rebase-strategy: 'auto'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    cooldown:
+      default-days: 7
+    groups:
+      long-running-external-tasks-gradle:
+        applies-to: version-updates
+        patterns: ['*']
+      long-running-external-tasks-gradle-security:
+        applies-to: security-updates
+        patterns: ['*']

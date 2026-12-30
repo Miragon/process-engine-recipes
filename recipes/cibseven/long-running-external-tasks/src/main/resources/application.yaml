@@ -1,0 +1,57 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:miravelo;DB_CLOSE_DELAY=-1
+
+camunda:
+  bpm:
+    deployment-resource-pattern:
+      - classpath*:bpmn/*.bpmn
+    # The external task client of all three workers. It reaches the engine only over /engine-rest, as it would a remote one.
+    client:
+      base-url: http://localhost:${server.port}/engine-rest
+      # One id per running instance: the engine tells workers apart only by this id.
+      worker-id: miravelo-worker-${random.uuid}
+      # How long a fetched task stays locked for this worker, in milliseconds. 20 seconds is the client's default too.
+      lock-duration: 20000
+      # Long polling: wait up to one second for a task, and poll again at once, so a new task is picked up quickly.
+      async-response-timeout: 1000
+      disable-backoff-strategy: true
+
+# The engine REST API the services start processes and correlate results through.
+engine-rest:
+  base-url: http://localhost:${server.port}/engine-rest
+
+# Route A: the worker holds the task and extends its lock while the ident service verifies.
+identity:
+  worker-threads: 4
+ident-service:
+  url: http://localhost:${server.port}/simulated/ident-service
+  # The upper bound of one verification: the lock is extended for as long as the call runs.
+  read-timeout: PT5M
+
+# Route B: the worker sends the request and completes; the credit agency answers later through a webhook.
+credit-check:
+  # After this time without a result the credit check ends as timed out.
+  reply-timeout: PT10M
+credit-agency:
+  url: http://localhost:${server.port}/simulated/credit-agency
+  result-url: http://localhost:${server.port}/api/credit-check-results
+
+# Route C: the worker completes at once and starts a thread that renders the contract document and correlates it itself.
+contract:
+  # After this time without a document a person prepares the contract.
+  document-timeout: PT10M
+  worker-threads: 4
+contract-renderer:
+  # Stands in for the time the rendering of one contract takes.
+  rendering-time: PT45S
+
+# The systems around MiraVelo, simulated in the same application. Each takes longer than the lock.
+simulated:
+  ident-service:
+    verification-time: PT90S
+  credit-agency:
+    reply-delay: PT60S

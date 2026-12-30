@@ -3,6 +3,9 @@
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
+        <option name="externalProjectPath" value="$PROJECT_DIR$/recipes/cibseven/long-running-external-tasks" />
+      </GradleProjectSettings>
+      <GradleProjectSettings>
         <option name="externalProjectPath" value="$PROJECT_DIR$/recipes/cibseven/multi-engine-cockpit" />
       </GradleProjectSettings>
       <GradleProjectSettings>

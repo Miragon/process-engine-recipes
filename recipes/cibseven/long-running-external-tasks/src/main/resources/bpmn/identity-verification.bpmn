@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="definitions_identityVerification" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="identityVerification" name="Identity verification" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:startEvent id="startEvent_identityDocumentsUploaded" name="Identity documents uploaded" camunda:asyncBefore="true">
+      <bpmn:outgoing>flow_identityDocumentsUploadedToVerifyIdentity</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="serviceTask_verifyIdentity" name="Verify identity" camunda:type="external" camunda:topic="identity.verifyIdentity">
+      <bpmn:documentation>Held by one worker for the whole verification: the worker hands the task to its own thread pool, extends the lock every half lock duration and completes with identityVerificationResult. A worker that loses the lock does not complete.</bpmn:documentation>
+      <bpmn:incoming>flow_identityDocumentsUploadedToVerifyIdentity</bpmn:incoming>
+      <bpmn:outgoing>flow_verifyIdentityToIdentityChecked</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="endEvent_identityChecked" name="Identity checked">
+      <bpmn:incoming>flow_verifyIdentityToIdentityChecked</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_verifyIdentityToIdentityChecked" sourceRef="serviceTask_verifyIdentity" targetRef="endEvent_identityChecked" />
+    <bpmn:sequenceFlow id="flow_identityDocumentsUploadedToVerifyIdentity" sourceRef="startEvent_identityDocumentsUploaded" targetRef="serviceTask_verifyIdentity" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_identityVerification">
+    <bpmndi:BPMNPlane id="BPMNPlane_identityVerification" bpmnElement="identityVerification">
+      <bpmndi:BPMNShape id="BPMNShape_startEvent_identityDocumentsUploaded" bpmnElement="startEvent_identityDocumentsUploaded">
+        <dc:Bounds x="80" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="61" y="144" width="75" height="42" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_serviceTask_verifyIdentity" bpmnElement="serviceTask_verifyIdentity">
+        <dc:Bounds x="176" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_endEvent_identityChecked" bpmnElement="endEvent_identityChecked">
+        <dc:Bounds x="336" y="102" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="320" y="144" width="68" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_verifyIdentityToIdentityChecked" bpmnElement="flow_verifyIdentityToIdentityChecked">
+        <di:waypoint x="276" y="120" />
+        <di:waypoint x="336" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_flow_identityDocumentsUploadedToVerifyIdentity" bpmnElement="flow_identityDocumentsUploadedToVerifyIdentity">
+        <di:waypoint x="116" y="120" />
+        <di:waypoint x="176" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
