@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="definitions_creditCheck" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="creditCheck" isExecutable="true">
+    <bpmn:startEvent id="startEvent_started" />
+    <bpmn:userTask id="userTask_checkCreditRating">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:formDefinition formId="Form_CheckCreditRating" bindingType="deployment" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="gateway_solvent" default="flow_notSolvent" />
+    <bpmn:sequenceFlow id="flow_solvent" sourceRef="gateway_solvent" targetRef="endEvent_approved">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=creditDecision = "approve"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_notSolvent" sourceRef="gateway_solvent" targetRef="endEvent_rejected" />
+    <bpmn:endEvent id="endEvent_approved" />
+    <bpmn:endEvent id="endEvent_rejected" />
+  </bpmn:process>
+</bpmn:definitions>

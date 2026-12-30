@@ -1,0 +1,25 @@
+{
+  "id": "Form_CheckCreditRating",
+  "type": "default",
+  "components": [
+    {
+      "type": "radio",
+      "id": "Field_CreditDecision",
+      "key": "creditDecision",
+      "label": "Decision",
+      "values": [
+        { "label": "Approve", "value": "approve" },
+        { "label": "Reject", "value": "reject" }
+      ],
+      "validate": { "required": true }
+    },
+    {
+      "type": "textarea",
+      "id": "Field_RejectionReason",
+      "key": "rejectionReason",
+      "label": "Reason",
+      "validate": { "required": true },
+      "conditional": { "hide": "=creditDecision != \"reject\"" }
+    }
+  ]
+}

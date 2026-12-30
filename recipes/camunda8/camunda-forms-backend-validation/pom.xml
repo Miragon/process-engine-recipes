@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>io.miragon.miravelo</groupId>
+    <artifactId>camunda-forms-backend-validation</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>camunda8-camunda-forms-backend-validation</name>
+
+    <!-- The runtime first, then the generator (its tests compile generated code against the runtime), then the example
+         that runs the generator in its own build. -->
+    <modules>
+        <module>tool/camunda-forms-backend-validation-runtime</module>
+        <module>tool/camunda-forms-backend-validation-generator</module>
+        <module>example/backend</module>
+    </modules>
+
+    <properties>
+        <java.version>21</java.version>
+        <camunda.version>8.10.13</camunda.version>
+        <!-- The FEEL engine of Zeebe 8.10.13: the validator evaluates hide conditions like the engine does. -->
+        <feel-engine.version>1.22.1</feel-engine.version>
+        <springdoc.version>3.2.1</springdoc.version>
+        <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+        <node.version>v26.13.0</node.version>
+        <bpmn-to-code.version>7.2.1</bpmn-to-code.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.camunda</groupId>
+                <artifactId>camunda-bom</artifactId>
+                <version>${camunda.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.miragon.miravelo</groupId>
+                <artifactId>camunda-forms-backend-validation-runtime</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.miragon.miravelo</groupId>
+                <artifactId>camunda-forms-backend-validation-generator</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.camunda.feel</groupId>
+                <artifactId>feel-engine</artifactId>
+                <version>${feel-engine.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+                <version>${springdoc.version}</version>
+            </dependency>
+            <!-- Runtime types of the Process API that bpmn-to-code generates from the BPMN model -->
+            <dependency>
+                <groupId>io.miragon</groupId>
+                <artifactId>bpmn-to-code-runtime</artifactId>
+                <version>${bpmn-to-code.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>io.miragon</groupId>
+                    <artifactId>bpmn-to-code-maven</artifactId>
+                    <version>${bpmn-to-code.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>com.github.eirslett</groupId>
+                    <artifactId>frontend-maven-plugin</artifactId>
+                    <version>${frontend-maven-plugin.version}</version>
+                    <configuration>
+                        <nodeVersion>${node.version}</nodeVersion>
+                        <installDirectory>${project.build.directory}</installDirectory>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>

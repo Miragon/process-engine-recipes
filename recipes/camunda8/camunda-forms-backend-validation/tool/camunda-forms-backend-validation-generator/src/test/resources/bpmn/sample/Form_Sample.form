@@ -1,0 +1,118 @@
+{
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.10.0",
+  "schemaVersion": 19,
+  "id": "Form_Sample",
+  "type": "default",
+  "components": [
+    {
+      "type": "text",
+      "id": "Text_Intro",
+      "text": "### Sample",
+      "layout": {
+        "row": "Row_0"
+      }
+    },
+    {
+      "type": "textfield",
+      "id": "Field_CustomerId",
+      "key": "customerId",
+      "label": "Customer",
+      "readonly": true,
+      "layout": {
+        "row": "Row_1"
+      }
+    },
+    {
+      "type": "textfield",
+      "id": "Field_Name",
+      "key": "name",
+      "label": "Name",
+      "validate": {
+        "required": true,
+        "minLength": 2,
+        "maxLength": 40,
+        "pattern": "^[A-Z]",
+        "patternErrorMessage": "Start with a capital"
+      },
+      "layout": {
+        "row": "Row_2"
+      }
+    },
+    {
+      "type": "number",
+      "id": "Field_Amount",
+      "key": "amount",
+      "label": "Amount",
+      "validate": {
+        "min": 1,
+        "max": 99.5
+      },
+      "layout": {
+        "row": "Row_3"
+      }
+    },
+    {
+      "type": "checkbox",
+      "id": "Field_Urgent",
+      "key": "urgent",
+      "label": "Urgent",
+      "layout": {
+        "row": "Row_4"
+      }
+    },
+    {
+      "type": "select",
+      "id": "Field_State",
+      "key": "state",
+      "label": "State",
+      "values": [
+        {
+          "label": "Open",
+          "value": "open"
+        },
+        {
+          "label": "On hold",
+          "value": "on-hold"
+        }
+      ],
+      "validate": {
+        "required": true
+      },
+      "layout": {
+        "row": "Row_5"
+      }
+    },
+    {
+      "type": "datetime",
+      "subtype": "date",
+      "id": "Field_DueDate",
+      "key": "dueDate",
+      "dateLabel": "Due",
+      "layout": {
+        "row": "Row_6"
+      }
+    },
+    {
+      "type": "textarea",
+      "id": "Field_HoldReason",
+      "key": "holdReason",
+      "label": "Why \"on hold\"?",
+      "conditional": {
+        "hide": "=state != \"on-hold\""
+      },
+      "layout": {
+        "row": "Row_7"
+      }
+    },
+    {
+      "type": "button",
+      "id": "Button_Submit",
+      "action": "submit",
+      "label": "Submit",
+      "layout": {
+        "row": "Row_8"
+      }
+    }
+  ]
+}

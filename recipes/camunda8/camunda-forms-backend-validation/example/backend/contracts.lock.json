@@ -1,0 +1,6 @@
+{
+  "forms" : {
+    "Form_CheckCreditRating" : "sha256:9bc19286829b17f198e130aa1660e12b1a2a8e9c6552edc85e8980a0c1bddaaa",
+    "Form_LeasingApplication" : "sha256:ee4a04cfed7c0f96650e2fcf65499ad77cf728081f48a6cab505a67f794938e1"
+  }
+}
