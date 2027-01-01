@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -21,8 +21,8 @@
         <cibseven.version>3.0.0</cibseven.version>
         <!-- The LangChain4j version of cibseven-connect-ai-agent: both routes share one LLM client. -->
         <langchain4j.version>1.16.3</langchain4j.version>
-        <wiremock.version>3.13.2</wiremock.version>
-        <bpmn-to-code.version>7.2.1</bpmn-to-code.version>
+        <wiremock.version>3.13.3</wiremock.version>
+        <bpmn-to-code.version>7.3.0</bpmn-to-code.version>
     </properties>
 
     <dependencyManagement>
