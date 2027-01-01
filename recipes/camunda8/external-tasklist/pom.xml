@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -27,12 +27,12 @@
     <properties>
         <java.version>25</java.version>
         <kotlin.version>2.5.0</kotlin.version>
-        <camunda.version>8.10.13</camunda.version>
-        <springdoc.version>3.2.1</springdoc.version>
+        <camunda.version>8.10.15</camunda.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <process-engine-api.version>1.8</process-engine-api.version>
         <process-engine-adapter-c8.version>2026.11.1</process-engine-adapter-c8.version>
-        <bpmn-to-code.version>7.2.1</bpmn-to-code.version>
-        <namastack-outbox.version>2.0.0</namastack-outbox.version>
+        <bpmn-to-code.version>7.3.0</bpmn-to-code.version>
+        <namastack-outbox.version>2.1.0</namastack-outbox.version>
         <!-- Aligned with the versions the Camunda 8.10 client is built against -->
         <jackson-bom.version>3.2.4</jackson-bom.version>
         <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
